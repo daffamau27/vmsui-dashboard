@@ -30,6 +30,7 @@
 		'voyage-plan': 'Voyage Plan',
 		trace: 'Trace',
 		'data-log': 'Data Log',
+		'telemetry-analysis': 'Telemetry Analysist',
 		'fuel-management': 'Fuel Management',
 		'single-line-diagram': 'Single Line Diagram'
 	};

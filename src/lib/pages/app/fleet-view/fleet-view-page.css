@@ -2098,11 +2098,6 @@ body .app-content .fleet-page .vessel-detail-panel .ocean-current-card .simple-r
 		height: 6px;
 		margin-top: 3px;
 	}
-	.chip-dot.online,
-	.legend-vessel-marker.online {
-		background: #22c55e;
-		box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
-	}
 	.chip-dot.offline,
 	.legend-vessel-marker.offline {
 		background: #94a3b8;
@@ -2202,8 +2197,7 @@ body .app-content .fleet-page .vessel-detail-panel .ocean-current-card .simple-r
 	.vessel-card.offline-card {
 		border-color: rgba(30, 41, 59, 0.9);
 		background:
-			linear-gradient(135deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.96)),
-			var(--color-elevated);
+			linear-gradient(135deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.96)), var(--color-elevated);
 		opacity: 0.45;
 		filter: saturate(0.4);
 	}

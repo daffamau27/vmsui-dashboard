@@ -61,6 +61,11 @@
 			permissions: ['access_data_log']
 		},
 		{
+			key: 'telemetry-analysis',
+			permissions: ['access_chart_analysis'],
+			label: 'Telemetry Analysist'
+		},
+		{
 			label: 'Fuel Management',
 			key: 'fuel-management',
 			permissions: ['access_fuel_management']

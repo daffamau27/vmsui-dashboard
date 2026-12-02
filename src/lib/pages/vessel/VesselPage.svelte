@@ -18,6 +18,7 @@
 	import VoyagePlanPage from '$lib/pages/vessel/voyage-plan/VoyagePlanPage.svelte';
 	import TracePage from '$lib/pages/vessel/trace/TracePage.svelte';
 	import DataLogPage from '$lib/pages/vessel/data-log/DataLogPage.svelte';
+	import TelemetryAnalysisPage from '$lib/pages/vessel/telemetry-analysis/TelemetryAnalysisPage.svelte';
 	import FuelManagementPage from '$lib/pages/vessel/fuel-management/FuelManagementPage.svelte';
 	import SingleLineDiagramPage from '$lib/pages/vessel/single-line-diagram/SingleLineDiagramPage.svelte';
 
@@ -98,6 +99,11 @@
 			label: 'Data Log',
 			key: 'data-log',
 			permissions: ['access_data_log']
+		},
+		{
+			key: 'telemetry-analysis',
+			permissions: ['access_chart_analysis'],
+			label: 'Telemetry Analysist'
 		},
 		{
 			label: 'Fuel Management',
@@ -1273,6 +1279,12 @@
 				{#if shouldMountPage('fuel-management') && isPageAllowed('fuel-management')}
 					<section class="vessel-page" class:active-vessel-page={isPageActive('fuel-management')}>
 						<FuelManagementPage active={isPageActive('fuel-management')} />
+					</section>
+				{/if}
+
+				{#if shouldMountPage('telemetry-analysis') && isPageAllowed('telemetry-analysis')}
+					<section class="vessel-page" class:active-vessel-page={isPageActive('telemetry-analysis')}>
+						<TelemetryAnalysisPage active={isPageActive('telemetry-analysis')} />
 					</section>
 				{/if}
 

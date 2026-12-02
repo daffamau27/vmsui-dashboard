@@ -54,6 +54,10 @@
 		formatRpmRuntime,
 		getPeriodicalRpmRuntimePercent
 	} from '$lib/utils/periodicalReport.js';
+	import {
+		getHighRpmLowSpeedDurationSeconds,
+		isHighRpmLowSpeedLongDuration
+	} from '$lib/utils/highRpmLowSpeed.js';
 
 	let loading = $state(false);
 	let exporting = $state(false);
@@ -971,44 +975,6 @@
 		}));
 	}
 
-	function getHighRpmLowSpeedDurationSeconds(row) {
-		const duration = row?.duration_formatted ?? row?.durationFormatted ?? row?.duration;
-		if (typeof duration === 'string' && /\d/.test(duration)) {
-			const units = duration
-				.trim()
-				.match(/^(?:(\d+(?:\.\d+)?)h)?\s*(?:(\d+(?:\.\d+)?)m)?\s*(?:(\d+(?:\.\d+)?)s)?$/i);
-			if (units) {
-				return Number(units[1] || 0) * 3600 + Number(units[2] || 0) * 60 + Number(units[3] || 0);
-			}
-			const clock = duration.trim().match(/^(\d+):([0-5]\d):([0-5]\d)$/);
-			if (clock) return Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
-		}
-
-		let durationSeconds = null;
-		for (const [value, multiplier] of [
-			[row?.duration_seconds ?? row?.durationSeconds, 1],
-			[row?.duration_minutes ?? row?.durationMinutes, 60]
-		]) {
-			if (value === null || value === undefined || String(value).trim() === '') continue;
-			const number = Number(value);
-			if (Number.isFinite(number) && number >= 0) {
-				durationSeconds = number * multiplier;
-				break;
-			}
-		}
-
-		if (durationSeconds === null) {
-			const start = timeToSeconds(row?.start_time || row?.startTime);
-			const end = timeToSeconds(row?.end_time || row?.endTime);
-			if (start === null || end === null || start > 86400 || end > 86400) return null;
-
-			// Time-only events can continue past midnight into the next day.
-			durationSeconds = end >= start ? end - start : 86400 - start + end;
-		}
-
-		return durationSeconds;
-	}
-
 	function getHighRpmLowSpeedDuration(row, durationSeconds) {
 		const duration = row?.duration_formatted ?? row?.durationFormatted ?? row?.duration;
 		if (typeof duration === 'string' && /\d/.test(duration)) return duration.trim();
@@ -1053,7 +1019,7 @@
 				startTime: row?.start_time || row?.startTime || '-',
 				endTime: row?.end_time || row?.endTime || '-',
 				duration: getHighRpmLowSpeedDuration(row, durationSeconds),
-				isLongDuration: durationSeconds !== null && durationSeconds > 30 * 60,
+				isLongDuration: isHighRpmLowSpeedLongDuration(row),
 				fuelUsedL: row?.fuel_used_l ?? row?.fuelUsedL ?? 0
 			});
 		});

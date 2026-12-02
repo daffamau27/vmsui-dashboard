@@ -13,7 +13,7 @@ const appPermissions = {
 export const APP_MENUS = Object.keys(appPermissions);
 export const VESSEL_MENUS = [
 	'dashboard', 'daily-report', 'monthly-report', 'periodical-report',
-	'voyage-plan', 'trace', 'data-log', 'fuel-management', 'single-line-diagram'
+	'voyage-plan', 'trace', 'data-log', 'telemetry-analysis', 'fuel-management', 'single-line-diagram'
 ];
 
 /** Only known routes are accepted, including for post-login redirects. */

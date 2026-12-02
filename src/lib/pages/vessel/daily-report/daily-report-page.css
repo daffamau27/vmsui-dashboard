@@ -2167,14 +2167,11 @@
 	}
 
 	/* Keep long-duration alerts visible over the application's global table skin. */
-	.daily-page .low-speed-table tbody tr.low-speed-long-duration-row td,
-	.daily-page .low-speed-table tbody tr.low-speed-long-duration-row:hover td {
-		background: color-mix(
-			in srgb,
-			var(--color-danger, #ef4444) 40%,
-			var(--color-surface)
-		) !important;
-		color: var(--text-primary) !important;
+	.low-speed-table tbody tr.low-speed-long-duration-row td,
+	.low-speed-table tbody tr.low-speed-long-duration-row:hover td {
+		background: var(--color-danger-muted, rgba(239, 68, 68, 0.24)) !important;
+		border-color: rgba(239, 68, 68, 0.35) !important;
+		color: #fca5a5 !important;
 	}
 
 	.low-speed-table td:first-child {
