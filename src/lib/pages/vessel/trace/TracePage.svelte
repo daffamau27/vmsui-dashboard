@@ -33,6 +33,7 @@
 		getCctvLookAheadPages
 	} from '$lib/utils/traceCctvBuffer.js';
 	import { createSnapshotImageBuffer } from '$lib/utils/snapshotImageBuffer.js';
+	import { getTimelinePointerRatio, getTimelineTimestampAtRatio } from '$lib/utils/traceTimeline.js';
 	import { currentUser } from '$lib/stores/authStore.js';
 
 	let { active = false, autoLoad = false } = $props();
@@ -1827,6 +1828,7 @@
 
 	let tracePoints = $derived(getTracePoints(traceData));
 	let timelineEvents = $derived(buildMergedTimelineEvents(tracePoints, cctvItems));
+	let timelineBounds = $derived(getTimelineBounds(timelineEvents));
 	let traceMarkCameraOptions = $derived(buildTraceMarkCameraOptions(traceMarks));
 	let traceMarkCameraColorMap = $derived(buildTraceMarkCameraColorMap(traceMarkCameraOptions));
 	let filteredTraceMarks = $derived(
@@ -1911,7 +1913,7 @@
 
 	let timelineProgress = $derived(
 		(() => {
-			const { start, end } = getTimelineBounds(timelineEvents);
+			const { start, end } = timelineBounds;
 			if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
 			return Math.min(
 				100,
@@ -2504,9 +2506,9 @@
 		const target = event.currentTarget;
 		const rect = target.getBoundingClientRect();
 		const clientX = event.clientX ?? event.touches?.[0]?.clientX ?? 0;
-		const x = clientX - rect.left;
-		const ratio = Math.min(1, Math.max(0, x / rect.width));
-		const { start, end } = getTimelineBounds(timelineEvents);
+		const ratio = getTimelinePointerRatio(clientX, rect);
+		if (ratio === null) return;
+		const { start, end } = timelineBounds;
 
 		if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
 			activeIndex = Math.round(ratio * (timelineEvents.length - 1));
@@ -2515,7 +2517,7 @@
 			return;
 		}
 
-		setPlaybackTimestamp(start + (end - start) * ratio);
+		setPlaybackTimestamp(getTimelineTimestampAtRatio(ratio, start, end));
 	}
 
 	function moveTimeline(event) {
@@ -2929,6 +2931,7 @@
 
 				<section class="bottom-panel" bind:clientHeight={bottomPanelHeight}>
 					<TracePlayback
+						{active}
 						{isPlaying}
 						direction={playbackDirection}
 						speedOptions={PLAYBACK_SPEED_OPTIONS}
@@ -2943,6 +2946,9 @@
 						showCameraFilter={showCctvTimeline}
 						showCameraMarks={showCctvTimeline}
 						progress={timelineProgress}
+						timelineStart={timelineBounds.start}
+						timelineEnd={timelineBounds.end}
+						timezone={displayTimezone}
 						timeLabel={activeTimelineLabel}
 						sourceLabel={activeTimelineSourceLabel}
 						marksError={traceMarksError}

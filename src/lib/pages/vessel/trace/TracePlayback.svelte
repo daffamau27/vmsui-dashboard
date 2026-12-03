@@ -1,7 +1,13 @@
 <script>
 	import { Play, Pause, StepBack, StepForward, Rewind } from 'lucide-svelte';
+	import { formatTraceDateTime } from '$lib/utils/traceDateTime.js';
+	import {
+		getTimelinePointerRatio,
+		getTimelineTimestampAtRatio
+	} from '$lib/utils/traceTimeline.js';
 
 	let {
+		active = true,
 		isPlaying = false,
 		direction = 1,
 		speedOptions = [],
@@ -14,6 +20,9 @@
 		cameraOptions = [],
 		selectedCameraKeys = [],
 		progress = 0,
+		timelineStart = NaN,
+		timelineEnd = NaN,
+		timezone = '',
 		timeLabel = '-',
 		sourceLabel = 'Trace timeline',
 		marksError = '',
@@ -31,7 +40,69 @@
 		onToggleAllCameras,
 		onToggleCamera
 	} = $props();
+
+	const tooltipId = $props.id();
+	/** @type {{ratio: number, width: number} | null} */
+	let hover = $state(null);
+	let tooltipWidth = $state(240);
+	let hoverTimestamp = $derived(
+		hover && active && eventCount
+			? getTimelineTimestampAtRatio(hover.ratio, timelineStart, timelineEnd)
+			: null
+	);
+	let hoverTimeLabel = $derived(
+		hoverTimestamp === null ? '' : formatTraceDateTime(hoverTimestamp, timezone)
+	);
+	let tooltipLeft = $derived(
+		hover
+			? Math.max(
+					0,
+					Math.min(hover.width - tooltipWidth, hover.ratio * hover.width - tooltipWidth / 2)
+				)
+			: 0
+	);
+	let tooltipArrowLeft = $derived(
+		hover ? Math.max(8, Math.min(tooltipWidth - 8, hover.ratio * hover.width - tooltipLeft)) : 8
+	);
+
+	function clearTimelineHover() {
+		hover = null;
+	}
+
+	/** @param {MouseEvent} event */
+	function previewTimelineTime(event) {
+		if (!active || !eventCount || !(event.currentTarget instanceof HTMLElement)) return;
+		const rect = event.currentTarget.getBoundingClientRect();
+		const ratio = getTimelinePointerRatio(event.clientX, rect);
+		if (
+			ratio === null ||
+			event.clientY < rect.top ||
+			event.clientY > rect.bottom ||
+			event.clientX < rect.left ||
+			event.clientX > rect.right
+		) {
+			clearTimelineHover();
+			return;
+		}
+		hover = { ratio, width: rect.width };
+	}
+
+	/** @param {FocusEvent} event */
+	function previewFocusedTime(event) {
+		if (!hover && active && eventCount && event.currentTarget instanceof HTMLElement) {
+			hover = {
+				ratio: Math.min(1, Math.max(0, progress / 100)),
+				width: event.currentTarget.getBoundingClientRect().width
+			};
+		}
+	}
+
+	$effect(() => {
+		if (!active || !eventCount) clearTimelineHover();
+	});
 </script>
+
+<svelte:window onblur={clearTimelineHover} onresize={clearTimelineHover} />
 
 <div class="playback-card" class:has-camera-filter={cameraOptions.length > 0 && showCameraFilter}>
 	<div class="playback-controls">
@@ -124,11 +195,36 @@
 			aria-valuemin="0"
 			aria-valuemax={Math.max(eventCount - 1, 0)}
 			aria-valuenow={activeIndex}
-			onpointerdown={(event) => onTimelinePointerDown?.(event)}
-			onpointermove={(event) => onTimelinePointerMove?.(event)}
-			onpointerup={(event) => onTimelinePointerUp?.(event)}
-			onpointercancel={(event) => onTimelinePointerUp?.(event)}
-			onclick={(event) => onTimelineClick?.(event)}
+			aria-valuetext={timeLabel}
+			aria-describedby={hoverTimeLabel ? tooltipId : undefined}
+			onpointerenter={previewTimelineTime}
+			onpointerleave={clearTimelineHover}
+			onfocus={previewFocusedTime}
+			onblur={clearTimelineHover}
+			onkeydown={(event) => {
+				if (event.key === 'Escape') clearTimelineHover();
+			}}
+			onpointerdown={(event) => {
+				previewTimelineTime(event);
+				onTimelinePointerDown?.(event);
+			}}
+			onpointermove={(event) => {
+				previewTimelineTime(event);
+				onTimelinePointerMove?.(event);
+			}}
+			onpointerup={(event) => {
+				if (event.pointerType !== 'touch') previewTimelineTime(event);
+				onTimelinePointerUp?.(event);
+				if (event.pointerType === 'touch') clearTimelineHover();
+			}}
+			onpointercancel={(event) => {
+				clearTimelineHover();
+				onTimelinePointerUp?.(event);
+			}}
+			onclick={(event) => {
+				if (hover) previewTimelineTime(event);
+				onTimelineClick?.(event);
+			}}
 		>
 			<div class="timeline-track"></div>
 			{#each bufferSegments as segment (segment.key)}
@@ -140,7 +236,27 @@
 			{/each}
 			<div class="timeline-progress" style={`width: ${progress}%`}></div>
 			<div class="timeline-dot" style={`left: ${progress}%`}></div>
+			{#if hoverTimeLabel && hover}
+				<div
+					class="timeline-hover-guide"
+					style:left={`${hover.ratio * 100}%`}
+					aria-hidden="true"
+				></div>
+			{/if}
 		</div>
+
+		{#if hoverTimeLabel}
+			<div
+				id={tooltipId}
+				class="timeline-hover-tooltip"
+				role="tooltip"
+				bind:clientWidth={tooltipWidth}
+				style:left={`${tooltipLeft}px`}
+				style:--tooltip-arrow-left={`${tooltipArrowLeft}px`}
+			>
+				{hoverTimeLabel}
+			</div>
+		{/if}
 
 		{#if showCameraMarks}
 			<div class="timeline-mark-layer" aria-label="CCTV motion recording marks">

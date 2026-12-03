@@ -1162,6 +1162,45 @@
 		transform: translateX(-50%);
 	}
 
+	.timeline-hover-guide {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 6;
+		border-left: 1px dashed var(--text-accent, #60a5fa);
+		pointer-events: none;
+	}
+
+	.timeline-hover-tooltip {
+		position: absolute;
+		bottom: calc(100% + 14px);
+		z-index: 6;
+		width: max-content;
+		max-width: min(280px, calc(100vw - 24px));
+		padding: 7px 10px;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-elevated, #1e293b);
+		color: var(--text-primary, #e2e8f0);
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+		font-size: 11px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.4;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	.timeline-hover-tooltip::after {
+		content: '';
+		position: absolute;
+		top: 100%;
+		left: var(--tooltip-arrow-left, 50%);
+		transform: translateX(-50%);
+		border: 5px solid transparent;
+		border-top-color: var(--color-elevated, #1e293b);
+	}
+
 	.timeline-mark-layer {
 		position: absolute;
 		inset: 0;

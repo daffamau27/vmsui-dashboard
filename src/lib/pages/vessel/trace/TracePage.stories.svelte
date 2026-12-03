@@ -226,6 +226,9 @@
 					{cameraOptions}
 					selectedCameraKeys={['bridge', 'engine-room']}
 					progress={38}
+					timelineStart={Date.parse('2026-10-23T08:00:00+07:00')}
+					timelineEnd={Date.parse('2026-10-23T12:00:00+07:00')}
+					timezone="UTC+7"
 					timeLabel="23 Oct 2026 09:42"
 					sourceLabel="Trace timeline"
 					marksError=""
