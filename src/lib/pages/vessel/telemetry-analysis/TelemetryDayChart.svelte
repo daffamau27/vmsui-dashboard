@@ -1,5 +1,7 @@
 <script>
 	import { Activity, TableProperties } from 'lucide-svelte';
+	import ChartViewport from '$lib/components/ChartViewport.svelte';
+	import { loadChartRuntime, waitForChartFrame } from '$lib/utils/chartRuntime.js';
 	import { formatChartTime, formatTelemetryValue } from '$lib/utils/chartAnalysis.js';
 	/** @typedef {import('$lib/utils/chartAnalysis.js').TelemetryDay} TelemetryDay */
 	/** @typedef {import('$lib/utils/chartAnalysis.js').TelemetryPoint} TelemetryPoint */
@@ -25,18 +27,16 @@
 		const settings = { day, timezone, multiAxis, bounds, resetToken };
 		if (!active || !target || !day.count) return;
 		let disposed = false;
+		const controller = new AbortController();
 		/** @type {import('chart.js').Chart<'line', TelemetryPoint[]> | undefined} */
 		let chart;
 		chartLoading = true;
 		chartError = '';
 		async function render() {
 			try {
-				const [{ default: Chart }, { default: zoomPlugin }] = await Promise.all([
-					import('chart.js/auto'),
-					import('chartjs-plugin-zoom')
-				]);
+				const Chart = await loadChartRuntime();
 				if (disposed || !target) return;
-				Chart.register(zoomPlugin);
+				if (!(await waitForChartFrame(controller.signal)) || disposed) return;
 				const style = getComputedStyle(target);
 				const text = style.getPropertyValue('--text-secondary').trim() || '#94a3b8';
 				const grid = style.getPropertyValue('--color-border').trim() || 'rgba(148,163,184,0.15)';
@@ -98,6 +98,8 @@
 						maintainAspectRatio: false,
 						animation: false,
 						parsing: false,
+						normalized: true,
+						resizeDelay: 100,
 						interaction: { mode: 'index', intersect: false, axis: 'x' },
 						scales,
 						plugins: {
@@ -132,6 +134,7 @@
 		render();
 		return () => {
 			disposed = true;
+			controller.abort();
 			chart?.destroy();
 		};
 	});
@@ -159,10 +162,12 @@
 		{#if chartError}<p class="telemetry-error" role="alert">{chartError}</p>{/if}
 		<div class="telemetry-chart-scroll" aria-busy={chartLoading}>
 			<div class="telemetry-canvas-wrap" style:min-width={`${minimumWidth}px`}>
-				<canvas
-					bind:this={canvas}
-					aria-label={`Telemetry chart for ${day.date}: ${day.series.map((series) => series.key).join(', ')}. Values are summarized in the table below.`}
-				></canvas>
+				<ChartViewport {active}>
+					<canvas
+						bind:this={canvas}
+						aria-label={`Telemetry chart for ${day.date}: ${day.series.map((series) => series.key).join(', ')}. Values are summarized in the table below.`}
+					></canvas>
+				</ChartViewport>
 			</div>
 		</div>
 		<p class="telemetry-hint">

@@ -9,7 +9,7 @@
 		getDailyReportExcelUrl,
 		getDailyReportPdfUrl
 	} from '$lib/api/dailyReportApi.js';
-	import Chart from 'chart.js/auto';
+	import { loadChartRuntime, waitForChartFrame } from '$lib/utils/chartRuntime.js';
 	import { getEngineCurvesForVessel } from '$lib/api/engineCurveApi.js';
 	import { getFleetVesselDetail } from '$lib/api/fleetApi.js';
 	import { downloadApiFile, apiRequest } from '$lib/api/authApi.js';
@@ -63,15 +63,20 @@
 	let exporting = $state(false);
 	let exportingPdf = $state(false);
 	let error = $state('');
-	let reportData = $state(null);
-	let engineCurveData = $state(null);
+	// API snapshots are replaced as a whole; avoid deep proxies for telemetry-sized responses.
+	let reportData = $state.raw(null);
+	let engineCurveData = $state.raw(null);
 
 	let vesselDetail = $state(null);
 	let vesselEnginesLoading = $state(false);
 	let vesselEnginesError = $state('');
 	let loadedEngineDetailVesselId = $state(null);
 	/** @type {any[]} */
-	let mapAssetRows = $state([]);
+	let mapAssetRows = $state.raw([]);
+	let mapAssetsLoaded = false;
+	/** @type {Promise<void> | null} */
+	let mapAssetsRequest = null;
+	let pageDestroyed = false;
 
 	let reportDate = $state('');
 	let timezoneMode = $state('auto');
@@ -81,21 +86,7 @@
 	let dailyReportRequestId = 0;
 	let selectedRpmRuntimeFuelTableKey = $state('');
 
-	let zoomPluginRegistered = false;
 	let shouldShowDateRangeOverlay = $derived(!hasLoadedDateRange || !reportDate);
-
-	async function ensureChartZoomPlugin() {
-		if (zoomPluginRegistered) return true;
-		if (typeof window === 'undefined') return false;
-
-		const module = await import('chartjs-plugin-zoom');
-		const zoomPlugin = module.default || module;
-
-		Chart.register(zoomPlugin);
-		zoomPluginRegistered = true;
-
-		return true;
-	}
 
 	/** @type {any} */
 	let currentUser = $state(null);
@@ -1768,6 +1759,7 @@
 	function rpmFuelCurveChart(node, group) {
 		let chart;
 		let disposed = false;
+		let renderController = new AbortController();
 
 		node.style.touchAction = 'none';
 
@@ -1778,11 +1770,15 @@
 		node.addEventListener('dblclick', handleResetZoom);
 
 		async function render(chartGroup) {
+			renderController.abort();
+			const controller = new AbortController();
+			renderController = controller;
 			if (!chartGroup || disposed) return;
 
-			await ensureChartZoomPlugin();
-
-			if (disposed) return;
+			const Chart = await loadChartRuntime();
+			if (disposed || controller.signal.aborted) return;
+			if (!(await waitForChartFrame(controller.signal)) || disposed || controller.signal.aborted)
+				return;
 
 			if (chart) {
 				chart.destroy();
@@ -1896,6 +1892,8 @@
 				options: {
 					responsive: true,
 					maintainAspectRatio: false,
+					animation: false,
+					resizeDelay: 100,
 					interaction: {
 						mode: 'index',
 						intersect: false
@@ -2036,6 +2034,7 @@
 			},
 			destroy() {
 				disposed = true;
+				renderController.abort();
 				node.removeEventListener('dblclick', handleResetZoom);
 
 				if (chart) {
@@ -2049,6 +2048,7 @@
 	function fodLineChart(node, group) {
 		let chart;
 		let disposed = false;
+		let renderController = new AbortController();
 
 		node.style.touchAction = 'none';
 
@@ -2059,11 +2059,15 @@
 		node.addEventListener('dblclick', handleResetZoom);
 
 		async function render(chartGroup) {
+			renderController.abort();
+			const controller = new AbortController();
+			renderController = controller;
 			if (!chartGroup || disposed) return;
 
-			await ensureChartZoomPlugin();
-
-			if (disposed) return;
+			const Chart = await loadChartRuntime();
+			if (disposed || controller.signal.aborted) return;
+			if (!(await waitForChartFrame(controller.signal)) || disposed || controller.signal.aborted)
+				return;
 
 			if (chart) {
 				chart.destroy();
@@ -2120,6 +2124,8 @@
 				options: {
 					responsive: true,
 					maintainAspectRatio: false,
+					animation: false,
+					resizeDelay: 100,
 					interaction: {
 						mode: 'index',
 						intersect: false
@@ -2216,6 +2222,7 @@
 			},
 			destroy() {
 				disposed = true;
+				renderController.abort();
 				node.removeEventListener('dblclick', handleResetZoom);
 
 				if (chart) {
@@ -3736,8 +3743,7 @@
 					timezoneMode,
 					timezoneOffset
 				}),
-				getEngineCurvesForVessel($selectedVesselId),
-				mapAssetRows.length ? Promise.resolve(mapAssetRows) : loadMapAssets()
+				getEngineCurvesForVessel($selectedVesselId)
 			]);
 			if (requestId !== dailyReportRequestId) return;
 
@@ -3747,9 +3753,6 @@
 
 			const payload = result?.data || result || {};
 			updateTopbarStatus(payload);
-
-			console.log('[DAILY_REPORT_DATA]', result);
-			console.log('[DAILY_ENGINE_CURVES]', curveResult);
 		} catch (err) {
 			if (requestId !== dailyReportRequestId) return;
 			console.error('[DAILY_REPORT_ERROR]', err);
@@ -3828,17 +3831,25 @@
 	}
 
 	async function loadMapAssets() {
-		try {
-			const assets = await getFleetAssets();
-			mapAssetRows = sortByAlpha(
-				Array.isArray(assets) ? assets : [],
-				getTripAssetSortName,
-				getTripAssetSortType
-			);
-		} catch (err) {
-			console.error('[DAILY_MAP_ASSETS_ERROR]', err);
-			mapAssetRows = [];
-		}
+		if (mapAssetsLoaded || pageDestroyed) return;
+		if (mapAssetsRequest) return mapAssetsRequest;
+		mapAssetsRequest = (async () => {
+			try {
+				const assets = await getFleetAssets();
+				if (pageDestroyed) return;
+				mapAssetRows = sortByAlpha(
+					Array.isArray(assets) ? assets : [],
+					getTripAssetSortName,
+					getTripAssetSortType
+				);
+				mapAssetsLoaded = true;
+			} catch (err) {
+				if (!pageDestroyed) console.error('[DAILY_MAP_ASSETS_ERROR]', err);
+			} finally {
+				mapAssetsRequest = null;
+			}
+		})();
+		return mapAssetsRequest;
 	}
 
 	onMount(() => {
@@ -3849,7 +3860,15 @@
 	});
 
 	onDestroy(() => {
+		pageDestroyed = true;
 		dailyReportRequestId += 1;
+	});
+
+	// Map decorations load independently: a slow asset request must not block report/charts.
+	$effect(() => {
+		if (active && reportData && canViewTravelDistanceTable && canViewDailyPathMap) {
+			untrack(() => void loadMapAssets());
+		}
 	});
 
 	$effect(() => {
@@ -4008,6 +4027,7 @@
 			{#if canViewRpmVsFuelChart}
 				<DailyReportRpmFuelCurve
 					groups={rpmFuelCurveChartGroups}
+					{active}
 					{canViewFuelEcu}
 					{canViewFuelFms}
 					{canViewFuelEmsInternal}
@@ -4019,7 +4039,7 @@
 			{/if}
 
 			{#if canViewFuelFod && fodChartGroup}
-				<DailyReportFodChart group={fodChartGroup} chartAction={fodLineChart} />
+				<DailyReportFodChart group={fodChartGroup} chartAction={fodLineChart} {active} />
 			{/if}
 
 			{#if canViewHighRpmOutsideSafetyZoneTable}

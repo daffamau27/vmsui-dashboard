@@ -103,7 +103,7 @@
 		{
 			key: 'telemetry-analysis',
 			permissions: ['access_chart_analysis'],
-			label: 'Telemetry Analysist'
+			label: 'Telemetry Analysis'
 		},
 		{
 			label: 'Fuel Management',
@@ -1283,7 +1283,10 @@
 				{/if}
 
 				{#if shouldMountPage('telemetry-analysis') && isPageAllowed('telemetry-analysis')}
-					<section class="vessel-page" class:active-vessel-page={isPageActive('telemetry-analysis')}>
+					<section
+						class="vessel-page"
+						class:active-vessel-page={isPageActive('telemetry-analysis')}
+					>
 						<TelemetryAnalysisPage active={isPageActive('telemetry-analysis')} />
 					</section>
 				{/if}

@@ -1,15 +1,17 @@
 <script>
 	import { ChartLine } from 'lucide-svelte';
+	import ChartViewport from '$lib/components/ChartViewport.svelte';
 
 	let {
 		groups = [],
+		active = false,
 		canViewFuelEcu = false,
 		canViewFuelFms = false,
 		canViewFuelEmsInternal = false,
 		canViewFuelEmsExternal = false,
 		canViewFuelEngineMaker = false,
 		chartAction,
-		getFuelSourceLabel = (sourceKey) => sourceKey || '-'
+		getFuelSourceLabel = (/** @type {string} */ sourceKey) => sourceKey || '-'
 	} = $props();
 </script>
 
@@ -66,7 +68,9 @@
 					</div>
 
 					<div class="rpm-fuel-chart-canvas">
-						<canvas use:chartAction={group}></canvas>
+						<ChartViewport {active}>
+							<canvas use:chartAction={group}></canvas>
+						</ChartViewport>
 					</div>
 
 					<div class="rpm-fuel-chart-hint">

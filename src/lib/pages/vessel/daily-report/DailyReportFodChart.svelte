@@ -1,7 +1,8 @@
 <script>
 	import { Droplets } from 'lucide-svelte';
+	import ChartViewport from '$lib/components/ChartViewport.svelte';
 
-	let { group = null, chartAction } = $props();
+	let { group = null, chartAction, active = false } = $props();
 </script>
 
 <section class="table-section rpm-fuel-curve-section fod-chart-section">
@@ -42,7 +43,9 @@
 				</div>
 
 				<div class="rpm-fuel-chart-canvas fod-chart-canvas">
-					<canvas use:chartAction={group}></canvas>
+					<ChartViewport {active}>
+						<canvas use:chartAction={group}></canvas>
+					</ChartViewport>
 				</div>
 
 				<div class="rpm-fuel-chart-hint">
