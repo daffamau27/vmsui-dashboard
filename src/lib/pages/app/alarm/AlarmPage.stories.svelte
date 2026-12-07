@@ -30,6 +30,142 @@
 			type: 'OUTRANGE_RPM',
 			lastUpdate: '22 Okt 2026, 08:15:44',
 			isNew: false
+		},
+		{
+			vesselId: 104,
+			vesselName: 'MV Karimun Express',
+			status: 'ACTIVE',
+			type: 'CCTV_CAMERA_OFFLINE',
+			lastUpdate: '22 Okt 2026, 07:50:12',
+			isNew: false
+		},
+		{
+			vesselId: 105,
+			vesselName: 'MT Borneo Sejahtera',
+			status: 'ACTIVE',
+			type: 'CAMERA_SCENE_CHANGE',
+			lastUpdate: '22 Okt 2026, 07:31:09',
+			isNew: true
+		},
+		{
+			vesselId: 106,
+			vesselName: 'MV Laut Kencana',
+			status: 'CLEARED',
+			type: 'SPIKE_RPM',
+			lastUpdate: '22 Okt 2026, 06:58:33',
+			isNew: false
+		},
+		{
+			vesselId: 107,
+			vesselName: 'MT Cendrawasih',
+			status: 'ACTIVE',
+			type: 'DEVICE_OFFLINE',
+			lastUpdate: '22 Okt 2026, 06:40:00',
+			isNew: false
+		},
+		{
+			vesselId: 108,
+			vesselName: 'MV Guntur Raya',
+			status: 'CLEARED',
+			type: 'OUTRANGE_RPM',
+			lastUpdate: '22 Okt 2026, 06:12:47',
+			isNew: false
+		},
+		{
+			vesselId: 109,
+			vesselName: 'MV Pelita Nusantara',
+			status: 'ACTIVE',
+			type: 'SPIKE_RPM',
+			lastUpdate: '22 Okt 2026, 05:55:20',
+			isNew: false
+		},
+		{
+			vesselId: 110,
+			vesselName: 'MT Mandala Sakti',
+			status: 'CLEARED',
+			type: 'DEVICE_OFFLINE',
+			lastUpdate: '22 Okt 2026, 05:30:02',
+			isNew: false
+		},
+		{
+			vesselId: 111,
+			vesselName: 'MV Sinar Timur',
+			status: 'ACTIVE',
+			type: 'OUTRANGE_RPM',
+			lastUpdate: '22 Okt 2026, 05:12:38',
+			isNew: false
+		},
+		{
+			vesselId: 112,
+			vesselName: 'MT Harapan Baru',
+			status: 'CLEARED',
+			type: 'SPIKE_RPM',
+			lastUpdate: '22 Okt 2026, 04:58:11',
+			isNew: false
+		},
+		{
+			vesselId: 113,
+			vesselName: 'MV Andalas Jaya',
+			status: 'ACTIVE',
+			type: 'DEVICE_OFFLINE',
+			lastUpdate: '22 Okt 2026, 04:40:55',
+			isNew: false
+		},
+		{
+			vesselId: 114,
+			vesselName: 'MV Bintang Timur',
+			status: 'CLEARED',
+			type: 'OUTRANGE_RPM',
+			lastUpdate: '22 Okt 2026, 04:22:19',
+			isNew: false
+		},
+		{
+			vesselId: 115,
+			vesselName: 'MT Nusa Perdana',
+			status: 'ACTIVE',
+			type: 'SPIKE_RPM',
+			lastUpdate: '22 Okt 2026, 04:05:44',
+			isNew: false
+		},
+		{
+			vesselId: 116,
+			vesselName: 'MV Samudra Perkasa',
+			status: 'CLEARED',
+			type: 'DEVICE_OFFLINE',
+			lastUpdate: '22 Okt 2026, 03:48:27',
+			isNew: false
+		},
+		{
+			vesselId: 117,
+			vesselName: 'MV Wawasan Nusantara',
+			status: 'ACTIVE',
+			type: 'OUTRANGE_RPM',
+			lastUpdate: '22 Okt 2026, 03:30:10',
+			isNew: false
+		},
+		{
+			vesselId: 118,
+			vesselName: 'MV Kartika Candra',
+			status: 'CLEARED',
+			type: 'SPIKE_RPM',
+			lastUpdate: '22 Okt 2026, 03:15:52',
+			isNew: false
+		},
+		{
+			vesselId: 119,
+			vesselName: 'Pratama 8',
+			status: 'ACTIVE',
+			type: 'PANEL_OPEN',
+			lastUpdate: '22 Okt 2026, 03:02:36',
+			isNew: false
+		},
+		{
+			vesselId: 120,
+			vesselName: 'Teguh 16',
+			status: 'ACTIVE',
+			type: 'GPS OFFLINE',
+			lastUpdate: '22 Okt 2026, 02:47:09',
+			isNew: false
 		}
 	];
 

@@ -1018,6 +1018,12 @@
 		}
 	}
 
+	/* Mobile-only 3x2 carousel for the monthly summary. */
+	.monthly-summary-carousel,
+	.monthly-carousel-controls {
+		display: none;
+	}
+
 	@media (max-width: 760px) {
 		& {
 			padding: 10px;
@@ -1030,6 +1036,131 @@
 		.header-meta {
 			width: 100%;
 			text-align: left;
+		}
+
+		.summary-grid {
+			display: none;
+		}
+
+		.monthly-summary-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+			margin-top: 12px;
+		}
+
+		.monthly-summary-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.monthly-summary-page {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-rows: auto;
+			align-content: start;
+			gap: 6px;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 2px 8px 8px;
+		}
+
+		.monthly-summary-page .summary-card,
+		.monthly-summary-page article {
+			grid-column: auto;
+			min-width: 0;
+			min-height: 64px;
+			padding: 8px;
+			gap: 3px;
+			border-radius: 8px;
+		}
+
+		.monthly-summary-page .summary-card:hover,
+		.monthly-summary-page article:hover {
+			transform: none;
+		}
+
+		.monthly-summary-page .summary-card-head {
+			gap: 5px;
+		}
+
+		.monthly-summary-page .summary-card-icon {
+			width: 18px;
+			height: 18px;
+			border-radius: 6px;
+		}
+
+		.monthly-summary-page .summary-card-icon svg {
+			width: 11px;
+			height: 11px;
+		}
+
+		.monthly-summary-page .summary-card span:not(.summary-card-icon),
+		.monthly-summary-page article span:not(.summary-card-icon) {
+			font-size: 8px;
+			line-height: 1.2;
+			letter-spacing: 0.03em;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.monthly-summary-page .summary-card strong,
+		.monthly-summary-page article strong {
+			margin-top: 2px;
+			font-size: 13px;
+			line-height: 1.15;
+			display: -webkit-box;
+			-webkit-line-clamp: 1;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.monthly-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			padding: 6px 0 0;
+		}
+
+		.monthly-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+			cursor: pointer;
+		}
+
+		.monthly-carousel-controls button:disabled {
+			opacity: 0.4;
+			cursor: default;
+		}
+
+		.monthly-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 11px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
 		}
 
 		.summary-grid {

@@ -455,7 +455,7 @@
 			literPerNauticalMile="2.25"
 			fuelSourceLabel="VMS"
 			canViewFuelPerNm={true}
-			canViewMap={false}
+			canViewMap={true}
 			active={false}
 			mapPoints={[]}
 			mapZones={zones}

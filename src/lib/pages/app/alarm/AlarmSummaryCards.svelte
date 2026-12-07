@@ -10,7 +10,8 @@
 			<span class="summary-card-icon tone-cyan" aria-hidden="true">
 				<Ship size={13} strokeWidth={2.2} />
 			</span>
-			<span>Active Alarm Vessels</span>
+			<span class="summary-label-full">Active Alarm Vessels</span>
+			<span class="summary-label-compact" aria-hidden="true">Vessels</span>
 		</div>
 		<strong>{vesselCount}</strong>
 	</article>
@@ -20,7 +21,8 @@
 			<span class="summary-card-icon tone-red" aria-hidden="true">
 				<BellRing size={13} strokeWidth={2.2} />
 			</span>
-			<span>Active Alarms</span>
+			<span class="summary-label-full">Active Alarms</span>
+			<span class="summary-label-compact" aria-hidden="true">Active</span>
 		</div>
 		<strong>{activeCount}</strong>
 	</article>
@@ -30,7 +32,8 @@
 			<span class="summary-card-icon tone-amber" aria-hidden="true">
 				<TriangleAlert size={13} strokeWidth={2.2} />
 			</span>
-			<span>New Alarms</span>
+			<span class="summary-label-full">New Alarms</span>
+			<span class="summary-label-compact" aria-hidden="true">New</span>
 		</div>
 		<strong>{newCount}</strong>
 	</article>
@@ -40,7 +43,8 @@
 			<span class="summary-card-icon tone-violet" aria-hidden="true">
 				<History size={13} strokeWidth={2.2} />
 			</span>
-			<span>Historical Events</span>
+			<span class="summary-label-full">Historical Events</span>
+			<span class="summary-label-compact" aria-hidden="true">History</span>
 		</div>
 		<strong>{eventCount}</strong>
 	</article>
@@ -80,6 +84,10 @@
 		align-items: center;
 		gap: 8px;
 		min-width: 0;
+	}
+
+	.summary-label-compact {
+		display: none;
 	}
 
 	.summary-card-icon {
@@ -142,8 +150,61 @@
 
 	@media (max-width: 760px) {
 		.alarm-summary-grid {
-			grid-template-columns: 1fr;
-			gap: 10px;
+			margin-top: 8px;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 6px;
+		}
+
+		.summary-card {
+			min-width: 0;
+			min-height: 52px;
+			padding: 7px 6px;
+			text-align: center;
+		}
+
+		.summary-card:hover {
+			transform: none;
+		}
+
+		.summary-card-head {
+			justify-content: center;
+			gap: 3px;
+		}
+
+		.summary-card-icon {
+			width: 16px;
+			height: 16px;
+			border-radius: 5px;
+		}
+
+		/* Keep the full descriptions available to screen readers. */
+		.summary-label-full {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.summary-label-compact {
+			display: block;
+		}
+
+		.summary-card-head span:not(.summary-card-icon) {
+			font-size: 10px;
+			line-height: 1.3;
+			letter-spacing: 0;
+			text-transform: none;
+		}
+
+		.summary-card strong {
+			margin-top: 4px;
+			font-size: 16px;
+			line-height: 1.2;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

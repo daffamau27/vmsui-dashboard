@@ -698,7 +698,7 @@
 		eventCount={totalEventCount}
 	/>
 
-	<AlarmMonitorSection rows={monitorRows} loading={loadingMonitor && !monitorLoaded} />
+	<AlarmMonitorSection {active} rows={monitorRows} loading={loadingMonitor && !monitorLoaded} />
 
 	<div bind:this={alarmEventsSectionElement}>
 		<AlarmEventsSection

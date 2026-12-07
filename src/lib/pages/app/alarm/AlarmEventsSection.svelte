@@ -1063,13 +1063,39 @@
 		}
 
 		.pagination-bar {
-			justify-content: stretch;
-			flex-direction: column;
-			align-items: stretch;
+			flex-direction: row;
+			justify-content: space-between;
+			align-items: center;
+			gap: 8px;
+			padding: 8px 10px;
+		}
+
+		.pagination-bar .secondary-btn {
+			flex: 1 1 0;
+			width: auto;
+			max-width: 132px;
+			min-width: 0;
+			padding: 8px 10px;
+			font-size: 11px;
+			white-space: nowrap;
 		}
 
 		.pagination-bar span {
+			flex: none;
+			font-size: 11px;
 			text-align: center;
+			white-space: nowrap;
+		}
+	}
+
+	@media (max-width: 360px) {
+		.pagination-bar .secondary-btn {
+			padding: 8px 6px;
+			font-size: 10px;
+		}
+
+		.pagination-bar span {
+			font-size: 10px;
 		}
 	}
 </style>
