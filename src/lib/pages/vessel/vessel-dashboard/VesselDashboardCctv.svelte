@@ -1,8 +1,41 @@
 <script>
 	import CctvSnapshotImage from '$lib/components/CctvSnapshotImage.svelte';
 	import { Cctv } from 'lucide-svelte';
+	import { getNextCctvStatusDelay, isCctvSnapshotOnline } from '$lib/utils/cctvSnapshotStatus.js';
 
-	let { items = [], main = null, miniItems = [], loading = false, error = '', onSelect } = $props();
+	let {
+		items = [],
+		main = null,
+		miniItems = [],
+		loading = false,
+		error = '',
+		timezone = 'UTC+00:00',
+		onSelect
+	} = $props();
+	let now = $state(Date.now());
+	let mainOnline = $derived(isCctvSnapshotOnline(main, now, timezone));
+
+	$effect(() => {
+		const snapshots = items;
+		const snapshotTimezone = timezone;
+		/** @type {ReturnType<typeof setTimeout> | undefined} */
+		let timer;
+		const refreshStatus = () => {
+			clearTimeout(timer);
+			const currentTime = Date.now();
+			now = currentTime;
+			const delay = getNextCctvStatusDelay(snapshots, currentTime, snapshotTimezone);
+			if (delay !== null) timer = setTimeout(refreshStatus, delay);
+		};
+		refreshStatus();
+		window.addEventListener('focus', refreshStatus);
+		document.addEventListener('visibilitychange', refreshStatus);
+		return () => {
+			clearTimeout(timer);
+			window.removeEventListener('focus', refreshStatus);
+			document.removeEventListener('visibilitychange', refreshStatus);
+		};
+	});
 </script>
 
 <div class="monitoring-card cctv-section">
@@ -47,7 +80,7 @@
 			<div class="cctv-focus-layout">
 				{#if main}
 					<div
-						class:offline={!main.online}
+						class:offline={!mainOnline}
 						class:has-snapshot={Boolean(main.url)}
 						class="cctv-box cctv-main-box"
 					>
@@ -61,8 +94,8 @@
 							/>
 						{/if}
 						<div class="cctv-top">
-							<span class="camera-dot" title={main.status}></span>
-							<span class="cctv-status-text">{main.online ? 'Snapshot ready' : 'No snapshot'}</span>
+							<span class="camera-dot" title={mainOnline ? 'CCTV Online' : 'CCTV Offline'}></span>
+							<span class="cctv-status-text">{mainOnline ? 'CCTV Online' : 'CCTV Offline'}</span>
 						</div>
 
 						<div class="cctv-content">
@@ -83,13 +116,14 @@
 				{#if miniItems.length}
 					<div class="cctv-thumbnail-row" aria-label="CCTV camera list">
 						{#each miniItems as cctv (cctv.key)}
+							{@const online = isCctvSnapshotOnline(cctv, now, timezone)}
 							<button
 								type="button"
-								class:offline={!cctv.online}
+								class:offline={!online}
 								class:has-snapshot={Boolean(cctv.url)}
 								class="cctv-box cctv-thumb-box"
 								onclick={() => onSelect?.(cctv)}
-								title={`Show ${cctv.name}`}
+								title={`Show ${cctv.name} — ${online ? 'CCTV Online' : 'CCTV Offline'}`}
 							>
 								{#if cctv.url}
 									<CctvSnapshotImage

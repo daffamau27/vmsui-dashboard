@@ -103,9 +103,13 @@
 	:global(body) {
 		width: 100%;
 		height: 100%;
+		/* Follow the visible mobile viewport as browser toolbars expand/collapse. */
+		height: 100dvh;
 		margin: 0;
 		padding: 0;
 		overflow: hidden;
+		/* Only the page's scroll containers should pan, including on input focus. */
+		overflow: clip;
 		font-family:
 			'Plus Jakarta Sans',
 			ui-sans-serif,
@@ -123,7 +127,7 @@
 
 	.app-shell {
 		width: 100vw;
-		height: 100vh;
+		height: 100%;
 		display: flex;
 		overflow: hidden;
 		background: var(--color-base);
@@ -133,7 +137,7 @@
 		flex: 1 1 auto;
 		width: 100%;
 		min-width: 0;
-		height: 100vh;
+		height: 100%;
 		min-height: 0;
 		overflow: hidden;
 		background: var(--color-base);
@@ -148,6 +152,7 @@
 	.loading-screen {
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		margin: 0;
 		padding: 0;
 		display: grid;

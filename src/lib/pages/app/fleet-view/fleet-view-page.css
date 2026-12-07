@@ -2098,6 +2098,11 @@ body .app-content .fleet-page .vessel-detail-panel .ocean-current-card .simple-r
 		height: 6px;
 		margin-top: 3px;
 	}
+	.chip-dot.online,
+	.legend-vessel-marker.online {
+		background: #22c55e;
+		box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.1);
+	}
 	.chip-dot.offline,
 	.legend-vessel-marker.offline {
 		background: #94a3b8;

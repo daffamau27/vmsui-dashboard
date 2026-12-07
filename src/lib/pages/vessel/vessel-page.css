@@ -14,7 +14,7 @@
 .vessel-shell {
 	.loading-screen {
 		width: 100vw;
-		height: 100vh;
+		height: 100%;
 		margin: 0;
 		padding: 0;
 		display: grid;
@@ -1371,7 +1371,8 @@
 	}
 
 	@media (max-width: 900px) {
-		.vessel-topbar {
+		.vessel-topbar,
+		.vessel-topbar:not(.dropdown-open) {
 			--vessel-topbar-item-height: 48px;
 			height: 56px;
 			min-height: 56px;
@@ -1387,6 +1388,10 @@
 
 		.vessel-topbar::-webkit-scrollbar {
 			display: none;
+		}
+
+		.topbar-table {
+			grid-template-rows: 16px minmax(0, 1fr);
 		}
 
 		.topbar-left {
@@ -1485,11 +1490,30 @@
 			min-width: 0;
 		}
 
-		.vessel-topbar {
+		.vessel-topbar,
+		.vessel-topbar:not(.dropdown-open) {
 			--vessel-topbar-item-height: 44px;
 			height: 52px;
 			min-height: 52px;
 			padding-inline: 6px;
+		}
+
+		/* Fit the title and both value rows inside the compact mobile card. */
+		.topbar-table {
+			grid-template-rows: 14px minmax(0, 1fr);
+		}
+
+		.topbar-table-grid {
+			grid-template-rows: 12px minmax(0, 1fr);
+		}
+
+		.topbar-table-title,
+		.topbar-table-grid span {
+			font-size: 8px;
+		}
+
+		.topbar-table-grid strong {
+			font-size: 12px;
 		}
 
 		.dropdown-button,

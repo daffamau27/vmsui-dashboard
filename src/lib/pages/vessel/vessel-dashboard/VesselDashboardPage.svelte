@@ -30,6 +30,7 @@
 	} from '$lib/utils/coordinateClipboard.js';
 	import { sortByAlpha } from '$lib/utils/alphaSort.js';
 	import { getForecastWeekdayLabel } from '$lib/utils/forecastWeekdayLabel.js';
+	import { getAutoTimezoneLabelFromSources } from '$lib/utils/autoTimezoneLabel.js';
 
 	let loading = $state(false);
 	let error = $state('');
@@ -2278,6 +2279,7 @@
 		<section class="hero-grid" class:hero-grid-map-only={!canViewCctv}>
 			{#if canViewCctv}
 				<VesselDashboardCctv
+					timezone={getAutoTimezoneLabelFromSources($selectedVesselInfo, dashboardData)}
 					items={cctvItems}
 					main={mainDashboardCctv}
 					miniItems={miniDashboardCctvItems}

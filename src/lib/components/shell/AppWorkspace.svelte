@@ -75,7 +75,8 @@
 		position: relative;
 		width: 100%;
 		min-width: 0;
-		height: 100vh;
+		height: 100%;
+		min-height: 0;
 		overflow: hidden;
 		background: var(--color-base);
 	}

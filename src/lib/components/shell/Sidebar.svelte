@@ -507,8 +507,8 @@
 
 	.sidebar {
 		width: 64px;
-		height: 100vh;
-		min-height: 100vh;
+		height: 100%;
+		min-height: 0;
 		background: var(--color-surface);
 		border-right: 1px solid var(--color-border);
 		display: flex;
@@ -550,6 +550,7 @@
 		top: 5px;
 		left: 5px;
 		height: calc(100vh - 10px);
+		height: calc(100dvh - 10px);
 		min-height: 0;
 		width: 64px;
 		z-index: 1400;
