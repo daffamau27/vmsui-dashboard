@@ -6,7 +6,9 @@
 	let status = $derived(
 		data?.online === true ? 'online' : data?.online === false ? 'offline' : 'unknown'
 	);
-	let statusLabel = $derived(status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'N/A');
+	let statusLabel = $derived(
+		status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'N/A'
+	);
 	let hasPanelStatus = $derived(typeof data?.panelOpened === 'boolean');
 	let panelStatusLabel = $derived(data?.panelOpened ? 'Panel Open' : 'Panel Closed');
 	let width = $derived(data?.width || 130);
@@ -57,7 +59,8 @@
 			id={handle.id}
 			type={handle.type === 'target' ? 'target' : 'source'}
 			position={getHandlePosition(handle.side)}
-			class="sld-port-handle {handle.type === 'target' ? 'target' : 'source'} {handle.side || 'right'}"
+			class="sld-port-handle {handle.type === 'target' ? 'target' : 'source'} {handle.side ||
+				'right'}"
 			style={getHandleStyle(handle)}
 		/>
 		<span
@@ -98,12 +101,12 @@
 
 	{#if data?.subtitle || data?.meta}
 		<div class="node-copy node-meta">
-		{#if data?.subtitle}
-			<span>{data.subtitle}</span>
-		{/if}
-		{#if data?.meta}
-			<small>{data.meta}</small>
-		{/if}
+			{#if data?.subtitle}
+				<span>{data.subtitle}</span>
+			{/if}
+			{#if data?.meta}
+				<small>{data.meta}</small>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -487,5 +490,34 @@
 	.sld-port-dot.target {
 		background: #1e293b !important;
 		border-color: rgba(148, 163, 184, 0.72) !important;
+	}
+
+	/*
+	 * Phones: node copy shrinks with the fit-view zoom, so lift the type sizes and
+	 * restore the title / subtitle / meta hierarchy (all three were 1rem before).
+	 */
+	@media (max-width: 760px) {
+		.node-copy strong {
+			font-size: 1.1rem;
+		}
+
+		.node-copy span,
+		.node-copy small {
+			font-size: 0.82rem;
+		}
+
+		.panel-status-indicator {
+			height: 18px;
+			font-size: 8.5px;
+		}
+
+		.sld-node.ip-panel .node-title strong {
+			font-size: 1.24rem;
+		}
+
+		.sld-node.ip-panel .node-meta span,
+		.sld-node.ip-panel .node-meta small {
+			font-size: 0.8rem;
+		}
 	}
 </style>

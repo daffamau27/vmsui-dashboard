@@ -103,7 +103,7 @@
 
 	.page-kicker {
 		display: inline-flex;
-		width: fit-content;
+		width: max-content;
 		padding: 4px 9px;
 		border-radius: 999px;
 		background: var(--color-accent-muted);
@@ -385,8 +385,7 @@
 	.fuel-toast.warning {
 		border-color: rgba(251, 191, 36, 0.32);
 		background:
-			linear-gradient(120deg, rgba(245, 158, 11, 0.08), transparent 46%),
-			var(--color-elevated);
+			linear-gradient(120deg, rgba(245, 158, 11, 0.08), transparent 46%), var(--color-elevated);
 	}
 
 	.fuel-toast.warning .fuel-toast-icon,
@@ -397,8 +396,7 @@
 	.fuel-toast.danger {
 		border-color: rgba(239, 68, 68, 0.32);
 		background:
-			linear-gradient(120deg, rgba(239, 68, 68, 0.08), transparent 46%),
-			var(--color-elevated);
+			linear-gradient(120deg, rgba(239, 68, 68, 0.08), transparent 46%), var(--color-elevated);
 	}
 
 	.fuel-toast.danger .fuel-toast-icon,
@@ -409,8 +407,7 @@
 	.fuel-toast.success {
 		border-color: rgba(16, 185, 129, 0.32);
 		background:
-			linear-gradient(120deg, rgba(16, 185, 129, 0.08), transparent 46%),
-			var(--color-elevated);
+			linear-gradient(120deg, rgba(16, 185, 129, 0.08), transparent 46%), var(--color-elevated);
 	}
 
 	.fuel-toast.success .fuel-toast-icon,
@@ -1876,6 +1873,34 @@
 		background: transparent;
 	}
 
+	/* Operation forms: two columns on desktop, one form per slide on phones. */
+	.fuel-op-form-carousel {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.fuel-op-form-slide {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.fuel-op-form-slide > .mini-form {
+		flex: 1;
+	}
+
+	/* A single permitted form spans the full row, as it did before the carousel. */
+	.fuel-op-form-carousel.single-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fuel-op-form-carousel-controls {
+		display: none;
+	}
+
 	.note-modal-body p {
 		margin: 0;
 		padding: 14px;
@@ -2008,6 +2033,14 @@
 		color: #94a3b8;
 	}
 
+	/* Mobile-only carousels: simplified 3x2 summary, one table panel per slide. */
+	.fuel-summary-carousel,
+	.fuel-summary-carousel-controls,
+	.fuel-table-carousel,
+	.fuel-table-carousel-controls {
+		display: none;
+	}
+
 	@media (max-width: 1280px) {
 		.summary-grid {
 			grid-template-columns: repeat(3, minmax(160px, 1fr));
@@ -2029,18 +2062,118 @@
 			padding: 10px;
 		}
 
-		.fuel-header-card {
-			display: grid;
-			align-items: stretch;
-			gap: 12px;
+		/* Unified mobile type scale (matches Vessel Dashboard, Daily, Monthly, Periodical). */
+		.page-kicker {
+			font-size: 9px;
 		}
 
-		.header-actions {
-			justify-content: stretch;
+		.fuel-header-card h1 {
+			font-size: 18px;
+		}
+
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.fuel-header-card p {
+			display: none;
+		}
+
+		.header-rob-card span,
+		.header-rob-card small {
+			font-size: 9px;
+		}
+
+		.header-rob-card strong {
+			font-size: 15px;
+		}
+
+		label span {
+			font-size: 9px;
+		}
+
+		.timezone-auto-pill {
+			font-size: 9px;
+		}
+
+		input,
+		select {
+			font-size: 11px;
+		}
+
+		button {
+			font-size: 10px;
+		}
+
+		.panel-header h2 {
+			font-size: 14px;
+		}
+
+		.panel-header p {
+			font-size: 10px;
+		}
+
+		.badge {
+			font-size: 10px;
+		}
+
+		.section-heading-icon {
+			width: 32px;
+			height: 32px;
+			border-radius: 10px;
+		}
+
+		.alert,
+		.history-control,
+		.empty-state {
+			font-size: 10px;
+		}
+
+		.fuel-operation-modal-header h2 {
+			font-size: 18px;
+		}
+
+		.fuel-operation-modal-header p {
+			font-size: 11px;
+		}
+
+		/* The load overlay is shared, so scope its mobile scale to this page. */
+		.load-required-icon {
+			width: 38px;
+			height: 38px;
+			font-size: 20px;
+		}
+
+		.load-required-card h2 {
+			font-size: 17px;
+		}
+
+		.load-required-card p {
+			font-size: 11px;
+		}
+
+		/* Keep the Latest ROB card on the same line as the title, pinned right. */
+		.fuel-header-card {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+		}
+
+		.fuel-header-card .section-heading {
+			flex: 1;
 			min-width: 0;
 		}
 
-		.header-rob-card,
+		.header-actions {
+			flex: none;
+			justify-content: flex-end;
+			min-width: 0;
+		}
+
+		.header-rob-card {
+			width: auto;
+			min-width: 0;
+			margin-left: auto;
+		}
+
 		.history-toolbar,
 		.history-filters,
 		.history-filters label,
@@ -2117,17 +2250,271 @@
 			padding: 12px;
 		}
 
-		.fuel-header-card h1 {
-			font-size: 19px;
-		}
-
+		/* Panel headers stack on phones; table panels keep the badge top-right. */
 		.panel-header {
 			display: grid;
 			align-items: start;
 		}
 
+		.table-panel .panel-header {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 8px;
+		}
+
+		.table-panel .panel-header .badge {
+			align-self: start;
+		}
+
+		/* Per-engine tables fit the panel width on phones; no horizontal scroll. */
+		.table-panel table {
+			min-width: 0;
+		}
+
+		.table-panel th,
+		.table-panel td {
+			padding: 8px 10px;
+		}
+
 		.history-control {
 			flex-wrap: wrap;
+		}
+
+		/* The desktop grid gives way to the compact 3x2 carousel. */
+		.summary-grid,
+		.table-grid {
+			display: none;
+		}
+
+		.fuel-summary-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			margin-top: 14px;
+			margin-bottom: 14px;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.fuel-summary-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.fuel-summary-page {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-rows: auto;
+			align-content: start;
+			gap: 6px;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 2px 8px 8px;
+		}
+
+		.fuel-summary-page .summary-card {
+			grid-column: auto;
+			min-width: 0;
+			min-height: 64px;
+			padding: 8px;
+			gap: 3px;
+			border-radius: 8px;
+		}
+
+		.fuel-summary-page .summary-card:hover {
+			transform: none;
+		}
+
+		.fuel-summary-page .summary-card-head {
+			gap: 5px;
+		}
+
+		.fuel-summary-page .summary-card-icon {
+			width: 18px;
+			height: 18px;
+			border-radius: 6px;
+		}
+
+		.fuel-summary-page .summary-card-icon svg {
+			width: 11px;
+			height: 11px;
+		}
+
+		.fuel-summary-page .summary-card span:not(.summary-card-icon) {
+			font-size: 9px;
+			line-height: 1.2;
+			letter-spacing: 0;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+			word-break: break-word;
+		}
+
+		.fuel-summary-page .summary-card strong {
+			margin-top: 2px;
+			font-size: 12px;
+			line-height: 1.15;
+			white-space: normal;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		/* Simplified cards drop the secondary note line. */
+		.fuel-summary-page .summary-card small {
+			display: none;
+		}
+
+		.fuel-summary-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			margin-bottom: 14px;
+		}
+
+		.fuel-table-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			margin-bottom: 14px;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.fuel-table-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.fuel-table-page {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			min-width: 0;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 0 8px 8px;
+		}
+
+		.fuel-table-page .table-panel {
+			height: 100%;
+		}
+
+		.fuel-table-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			margin-bottom: 14px;
+		}
+
+		.fuel-summary-carousel-controls button,
+		.fuel-table-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+		}
+
+		.fuel-summary-carousel-controls button:disabled,
+		.fuel-table-carousel-controls button:disabled {
+			opacity: 0.4;
+		}
+
+		.fuel-summary-carousel-controls span,
+		.fuel-table-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 10px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
+		}
+
+		/* One operation form per slide on phones. */
+		.fuel-op-form-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: flex-start;
+			gap: 0;
+			margin-bottom: 12px;
+			overflow-x: auto;
+			overflow-y: hidden;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.fuel-op-form-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.fuel-op-form-slide {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 0 2px 2px;
+		}
+
+		.mini-form h3 {
+			font-size: 12px;
+		}
+
+		.fuel-op-form-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			margin-bottom: 12px;
+		}
+
+		.fuel-op-form-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+		}
+
+		.fuel-op-form-carousel-controls button:disabled {
+			opacity: 0.4;
+		}
+
+		.fuel-op-form-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 10px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
 		}
 	}
 }

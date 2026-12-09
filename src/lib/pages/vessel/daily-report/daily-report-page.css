@@ -1053,7 +1053,7 @@
 	}
 
 	.fod-usage-summary {
-		padding: 12px 14px 0;
+		padding: 12px 14px;
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 10px;
@@ -1128,13 +1128,7 @@
 	}
 
 	.fod-usage-summary.single-fod-layout {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	@media (max-width: 700px) {
-		.fod-usage-summary.single-fod-layout {
-			grid-template-columns: 1fr;
-		}
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	@media (max-width: 700px) {
@@ -2255,6 +2249,252 @@
 			padding: 14px;
 		}
 
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.daily-header-card p {
+			display: none;
+		}
+
+		/* Unified mobile type scale (matches Vessel Dashboard). */
+		.daily-header-card h1 {
+			font-size: 18px;
+		}
+
+		.section-header .section-kicker {
+			font-size: 9px;
+		}
+
+		.section-header h2 {
+			font-size: 14px;
+		}
+
+		.section-header > strong {
+			font-size: 10px;
+		}
+
+		.header-meta span {
+			font-size: 9px;
+		}
+
+		.header-meta strong {
+			font-size: 13px;
+		}
+
+		.page-kicker {
+			font-size: 9px;
+		}
+
+		.filter-card label span {
+			font-size: 9px;
+		}
+
+		.filter-card input,
+		.filter-card select {
+			font-size: 11px;
+		}
+
+		.primary-btn,
+		.secondary-btn,
+		.export-btn {
+			font-size: 10px;
+		}
+
+		.trip-route-header strong {
+			font-size: 12px;
+		}
+
+		.trip-zone-legend span,
+		.trip-asset-legend-item {
+			font-size: 9px;
+		}
+
+		.trip-summary-list strong {
+			font-size: 12px;
+		}
+
+		.fod-usage-summary span:not(.fod-icon) {
+			font-size: 9px;
+		}
+
+		.fod-usage-summary strong {
+			font-size: 14px;
+		}
+
+		/* Inner card headers follow the same scale as the section headers. */
+		.event-card-header span,
+		.rpm-curve-table-header span,
+		.rpm-curve-header span,
+		.rpm-engine-header span,
+		.rpm-fuel-chart-header span,
+		.low-speed-card-header span,
+		.low-speed-summary-header span,
+		.trip-route-header span {
+			font-size: 9px;
+		}
+
+		.event-card-header strong,
+		.rpm-curve-table-header strong,
+		.rpm-curve-header strong,
+		.rpm-engine-header strong,
+		.rpm-fuel-chart-header strong,
+		.low-speed-card-header strong,
+		.low-speed-summary-header strong {
+			font-size: 12px;
+		}
+
+		.event-count,
+		.rpm-curve-table-count,
+		.low-speed-total-pill {
+			font-size: 9px;
+		}
+
+		.high-rpm-title {
+			font-size: 12px;
+		}
+
+		.rpm-fuel-chart-hint,
+		.low-speed-duration-hint {
+			font-size: 9px;
+		}
+
+		/* The table-source select needs its own row on phones. */
+		.rpm-curve-section .section-header {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 10px;
+		}
+
+		.rpm-curve-source-control {
+			width: 100%;
+			min-width: 0;
+		}
+
+		.rpm-curve-source-control label {
+			font-size: 9px;
+		}
+
+		.rpm-curve-source-control select {
+			min-height: 38px;
+			font-size: 11px;
+		}
+
+		/* Timeline keeps the engine name beside it on phones. */
+		.compact-status-row {
+			grid-template-columns: minmax(64px, 84px) minmax(0, 1fr);
+			gap: 8px;
+			align-items: center;
+			padding: 8px 10px;
+		}
+
+		.compact-engine-name strong {
+			font-size: 10px;
+			line-height: 1.2;
+			overflow-wrap: anywhere;
+		}
+
+		.compact-engine-name span {
+			margin-top: 3px;
+			padding: 2px 6px;
+			font-size: 8px;
+		}
+
+		.compact-timeline-area {
+			padding-top: 14px;
+			padding-left: 0;
+			padding-right: 0;
+		}
+
+		.engine-timeline-area::before,
+		.clutch-timeline-area::before {
+			width: 34px;
+			height: 20px;
+			font-size: 7px;
+		}
+
+		.clutch-timeline-area {
+			grid-column: 2;
+			margin-top: 6px;
+			padding-top: 26px;
+		}
+
+		.clutch-timeline-area::before {
+			top: 26px;
+		}
+
+		.compact-transition-labels,
+		.compact-timeline-caption {
+			left: 0;
+			right: 0;
+		}
+
+		.compact-transition-label {
+			font-size: 8px;
+		}
+
+		.compact-axis {
+			font-size: 8px;
+		}
+
+		/* Hourly speed tables stay side by side on phones. */
+		.hourly-speed-split {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
+		}
+
+		.hourly-speed-section .section-header p {
+			font-size: 9px;
+		}
+
+		.hourly-speed-table th,
+		.hourly-speed-table td {
+			padding: 7px 6px;
+			font-size: 10px;
+		}
+
+		.hourly-speed-table th {
+			font-size: 8px;
+			line-height: 1.2;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		.hourly-speed-table td:first-child {
+			white-space: nowrap;
+		}
+
+		/* One engine chart per slide on phones. */
+		.rpm-fuel-chart-grid {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			padding: 0;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: 8px;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.rpm-fuel-chart-grid::-webkit-scrollbar {
+			display: none;
+		}
+
+		.rpm-fuel-chart-card {
+			flex: 0 0 100%;
+			max-width: 100%;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+		}
+
+		.rpm-fuel-chart-card:hover {
+			transform: none;
+		}
+
+		.rpm-fuel-chart-canvas {
+			height: 240px;
+			padding: 10px;
+		}
+
 		.summary-grid,
 		.speed-detail-grid {
 			display: none;
@@ -2324,7 +2564,7 @@
 
 		.daily-summary-page .summary-card span:not(.summary-card-icon),
 		.daily-summary-page article span:not(.summary-card-icon) {
-			font-size: 8px;
+			font-size: 9px;
 			line-height: 1.2;
 			letter-spacing: 0.03em;
 			display: -webkit-box;
@@ -2337,7 +2577,7 @@
 		.daily-summary-page .summary-card strong,
 		.daily-summary-page article strong {
 			margin-top: 2px;
-			font-size: 13px;
+			font-size: 12px;
 			line-height: 1.15;
 			display: -webkit-box;
 			-webkit-line-clamp: 1;

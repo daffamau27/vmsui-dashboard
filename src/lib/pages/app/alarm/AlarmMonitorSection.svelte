@@ -322,9 +322,9 @@
 		min-height: 58px;
 		padding: 12px 14px;
 		border-bottom: 1px solid var(--color-border-subtle);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
 		gap: 12px;
 		background: var(--color-surface);
 	}
@@ -374,6 +374,8 @@
 	}
 
 	.section-header > strong {
+		align-self: start;
+		justify-self: end;
 		padding: 5px 10px;
 		border-radius: 999px;
 		background: var(--color-accent-muted);
@@ -635,7 +637,7 @@
 
 		.section-header h2 {
 			margin: 0;
-			font-size: 12px;
+			font-size: 14px;
 			line-height: 1.4;
 		}
 
@@ -709,7 +711,7 @@
 			min-width: 44px;
 			text-align: center;
 			color: var(--text-secondary);
-			font-size: 11px;
+			font-size: 10px;
 			font-weight: 800;
 			font-variant-numeric: tabular-nums;
 		}
@@ -784,6 +786,7 @@
 			order: 3;
 			width: 100%;
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: 4px;
 			flex: none;
@@ -792,14 +795,14 @@
 		.status-pill {
 			min-width: 0;
 			padding: 2px 5px;
-			font-size: 8px;
+			font-size: 9px;
 			letter-spacing: 0.02em;
 		}
 
 		.new-badge {
 			position: static;
-			padding: 2px 4px;
-			font-size: 7px;
+			padding: 2px 3px;
+			font-size: 9px;
 			letter-spacing: 0;
 		}
 
@@ -819,6 +822,21 @@
 
 		.alarm-update-detail {
 			display: none;
+		}
+
+		.alarm-info-heading h3 {
+			font-size: 14px;
+			line-height: 1.3;
+		}
+
+		.alarm-info-time {
+			font-size: 12px;
+			line-height: 1.4;
+			overflow-wrap: anywhere;
+		}
+
+		.empty-box {
+			font-size: 10px;
 		}
 	}
 </style>

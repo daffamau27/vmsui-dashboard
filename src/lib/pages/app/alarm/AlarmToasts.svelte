@@ -166,6 +166,14 @@
 	}
 
 	@media (max-width: 760px) {
+		.alarm-toast-copy strong {
+			font-size: 11px;
+		}
+
+		.alarm-toast-copy span {
+			font-size: 10px;
+		}
+
 		.alarm-toast-layer {
 			top: 48px;
 			right: 10px;

@@ -351,6 +351,24 @@
 	}
 
 	@media (max-width: 760px) {
+		.recording-dialog-kicker {
+			font-size: 9px;
+		}
+
+		.recording-dialog-heading h2 {
+			font-size: 14px;
+			line-height: 1.3;
+		}
+
+		.recording-dialog-heading p,
+		.recording-state span {
+			font-size: 10px;
+		}
+
+		.recording-state strong {
+			font-size: 12px;
+		}
+
 		.recording-dialog {
 			width: calc(100vw - 20px);
 			max-height: calc(100vh - 20px);

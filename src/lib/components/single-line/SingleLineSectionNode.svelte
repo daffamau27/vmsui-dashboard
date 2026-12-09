@@ -66,4 +66,19 @@
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
 	}
+
+	/* Phones: section labels scale with the same reduced canvas zoom. */
+	@media (max-width: 760px) {
+		.sld-section-node h2 {
+			font-size: 1.4rem;
+		}
+
+		.sld-section-node.group h2 {
+			font-size: 0.72rem;
+		}
+
+		.sld-section-node span {
+			font-size: 0.72rem;
+		}
+	}
 </style>

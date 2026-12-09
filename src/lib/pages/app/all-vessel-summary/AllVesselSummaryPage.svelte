@@ -10,7 +10,9 @@
 		groupAllVesselSummaryColumns,
 		getAllVesselSummaryCellValue
 	} from '$lib/utils/allVesselSummary.js';
+	import { ChevronRight, SlidersHorizontal } from 'lucide-svelte';
 	import AvsHeader from './AvsHeader.svelte';
+	import AvsRequestDrawer from './AvsRequestDrawer.svelte';
 	import AvsSummaryGrid from './AvsSummaryGrid.svelte';
 	import AvsVesselPanel from './AvsVesselPanel.svelte';
 	import AvsRequestPanel from './AvsRequestPanel.svelte';
@@ -102,6 +104,14 @@
 
 	let hasLoadedReport = $state(false);
 	let loading = $state(false);
+	let loadDrawerOpen = $state(false);
+	// Phones keep the vessel picker + request config inside the drawer.
+	let isMobile = $state(false);
+
+	// Leaving the phone layout closes the request drawer.
+	$effect(() => {
+		if (!isMobile) loadDrawerOpen = false;
+	});
 	let loadingStatus = $state('Preparing');
 	let completed = $state(0);
 	let reportError = $state('');
@@ -409,20 +419,17 @@
 		return startTime <= endTime;
 	}
 
-	async function loadReport() {
+	function validateReportRequest() {
 		if (!canAccessAllVesselSummary) {
-			reportError = 'You do not have the access_all_vessel_summary permission.';
-			return;
+			return 'You do not have the access_all_vessel_summary permission.';
 		}
 
 		if (!selectedDeviceRangesValid) {
-			reportError = 'Default start date dan end date wajib diisi.';
-			return;
+			return 'Default start date dan end date wajib diisi.';
 		}
 
 		if (!selectedDevices.length) {
-			reportError = 'Select at least one vessel.';
-			return;
+			return 'Select at least one vessel.';
 		}
 
 		const invalidRange = selectedDevices.find((device) => {
@@ -431,8 +438,7 @@
 		});
 
 		if (invalidRange) {
-			reportError = `The range for ${invalidRange.name} is incomplete.`;
-			return;
+			return `The range for ${invalidRange.name} is incomplete.`;
 		}
 
 		const invalidDateOrder = selectedDevices.find((device) => {
@@ -441,10 +447,23 @@
 		});
 
 		if (invalidDateOrder) {
-			reportError = `The range for ${invalidDateOrder.name} is invalid. Start must not be later than End.`;
-			return;
+			return `The range for ${invalidDateOrder.name} is invalid. Start must not be later than End.`;
 		}
 
+		return '';
+	}
+
+	// Sync wrapper so the drawer can keep itself open when validation fails.
+	function requestLoad() {
+		reportError = validateReportRequest();
+
+		if (reportError) return false;
+
+		loadReport();
+		return true;
+	}
+
+	async function loadReport() {
 		loading = true;
 		hasLoadedReport = false;
 		completed = 0;
@@ -530,13 +549,77 @@
 	}
 
 	onMount(async () => {
+		const media = window.matchMedia('(max-width: 760px)');
+		const updateMobile = () => (isMobile = media.matches);
+		updateMobile();
+		media.addEventListener('change', updateMobile);
+
 		const user = await loadCurrentUser();
 
 		if (hasPermissionForUser(user, 'access_all_vessel_summary')) {
 			await loadDeviceList();
 		}
+
+		return () => {
+			media.removeEventListener('change', updateMobile);
+		};
 	});
 </script>
+
+{#snippet vesselPanelBlock()}
+	<AvsVesselPanel
+		{devices}
+		{filteredDevices}
+		{selectedDeviceIds}
+		{selectAllDevices}
+		{devicesLoading}
+		bind:search={vesselSearch}
+		onToggleAll={toggleAllDevices}
+		onToggleSingle={toggleSingleDevice}
+	/>
+{/snippet}
+
+{#snippet requestPanelBlock(hideLoadBar = false)}
+	<AvsRequestPanel
+		presets={TIME_RANGE_PRESETS}
+		{activeDefaultPresetId}
+		{activeDefaultPresetLabel}
+		bind:defaultStartDate
+		bind:defaultEndDate
+		bind:defaultTimezoneMode
+		bind:defaultTimezoneOffset
+		autoTimezoneLabel={getDeviceAutoTimezoneLabel()}
+		{selectedRangeSummary}
+		{selectedDevicesCount}
+		{selectedDevices}
+		{getVesselRange}
+		{getVesselTimezone}
+		{getDeviceAutoTimezoneLabel}
+		onDefaultDateChange={() => (activeDefaultPresetId = 'custom')}
+		onApplyPreset={applyDefaultRangePreset}
+		onApplyRange={applyDefaultRangeToSelectedVessels}
+		onApplyTimezone={applyDefaultTimezoneToSelectedVessels}
+		onSetVesselRange={setVesselRange}
+		onSetVesselTimezone={setVesselTimezone}
+		{loading}
+		onRequestLoad={requestLoad}
+		{hideLoadBar}
+	/>
+{/snippet}
+
+{#snippet columnsPanelBlock()}
+	<AvsColumnsPanel
+		{columnGroups}
+		{visibleColumnIds}
+		{selectedColumnCount}
+		bind:showColumnSelector
+		{getGroupVisibleCount}
+		onToggleColumn={setColumnVisibility}
+		onSelectAll={() => setAllColumnsVisibility(true)}
+		onClear={() => setAllColumnsVisibility(false)}
+		onReset={resetVisibleColumns}
+	/>
+{/snippet}
 
 <section class="avs-page">
 	{#if currentUserLoading}
@@ -551,10 +634,8 @@
 		<AvsHeader
 			{devicesLoading}
 			{loading}
-			{selectedDevicesCount}
 			canAccess={canAccessAllVesselSummary}
 			onReload={loadDeviceList}
-			onLoad={loadReport}
 		/>
 	{/if}
 
@@ -568,55 +649,42 @@
 
 	<AvsSummaryGrid {selectedDevicesCount} loadedRows={vesselReportRows.length} />
 
-	<section class="layout-grid">
-		<AvsVesselPanel
-			{devices}
-			{filteredDevices}
-			{selectedDeviceIds}
-			{selectAllDevices}
-			{devicesLoading}
-			bind:search={vesselSearch}
-			onToggleAll={toggleAllDevices}
-			onToggleSingle={toggleSingleDevice}
-		/>
+	{#if isMobile}
+		<button
+			type="button"
+			class="avs-request-trigger"
+			onclick={() => {
+				reportError = '';
+				loadDrawerOpen = true;
+			}}
+		>
+			<span class="avs-request-trigger-icon" aria-hidden="true">
+				<SlidersHorizontal size={18} strokeWidth={2.2} />
+			</span>
+			<span class="avs-request-trigger-copy">
+				<strong>Select Vessel & Summary Request</strong>
+				<span>
+					{selectedDevicesCount
+						? `${selectedDevicesCount} vessel${selectedDevicesCount > 1 ? 's' : ''} selected`
+						: 'No vessel selected yet'}
+				</span>
+			</span>
+			<ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+		</button>
 
 		<section class="control-panel">
-			<AvsRequestPanel
-				presets={TIME_RANGE_PRESETS}
-				{activeDefaultPresetId}
-				{activeDefaultPresetLabel}
-				bind:defaultStartDate
-				bind:defaultEndDate
-				bind:defaultTimezoneMode
-				bind:defaultTimezoneOffset
-				autoTimezoneLabel={getDeviceAutoTimezoneLabel()}
-				{selectedRangeSummary}
-				{selectedDevicesCount}
-				{selectedDevices}
-				{getVesselRange}
-				{getVesselTimezone}
-				{getDeviceAutoTimezoneLabel}
-				onDefaultDateChange={() => (activeDefaultPresetId = 'custom')}
-				onApplyPreset={applyDefaultRangePreset}
-				onApplyRange={applyDefaultRangeToSelectedVessels}
-				onApplyTimezone={applyDefaultTimezoneToSelectedVessels}
-				onSetVesselRange={setVesselRange}
-				onSetVesselTimezone={setVesselTimezone}
-			/>
-
-			<AvsColumnsPanel
-				{columnGroups}
-				{visibleColumnIds}
-				{selectedColumnCount}
-				bind:showColumnSelector
-				{getGroupVisibleCount}
-				onToggleColumn={setColumnVisibility}
-				onSelectAll={() => setAllColumnsVisibility(true)}
-				onClear={() => setAllColumnsVisibility(false)}
-				onReset={resetVisibleColumns}
-			/>
+			{@render columnsPanelBlock()}
 		</section>
-	</section>
+	{:else}
+		<section class="layout-grid">
+			{@render vesselPanelBlock()}
+
+			<section class="control-panel">
+				{@render requestPanelBlock()}
+				{@render columnsPanelBlock()}
+			</section>
+		</section>
+	{/if}
 
 	<AvsProgressSection {loading} {loadingStatus} {completed} {selectedDevicesCount} {progress} />
 
@@ -630,4 +698,18 @@
 		{isTotalColumn}
 		getCellValue={getAllVesselSummaryCellValue}
 	/>
+
+	<!-- Phones: the vessel picker + request config live inside this drawer. -->
+	<AvsRequestDrawer
+		bind:open={loadDrawerOpen}
+		{selectedDevicesCount}
+		{loading}
+		error={reportError}
+		onConfirm={requestLoad}
+	>
+		<div class="avs-drawer-panels">
+			{@render vesselPanelBlock()}
+			{@render requestPanelBlock(true)}
+		</div>
+	</AvsRequestDrawer>
 </section>

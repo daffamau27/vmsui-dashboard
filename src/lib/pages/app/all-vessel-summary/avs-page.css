@@ -4,6 +4,7 @@
 	background: var(--color-base);
 	color: var(--text-primary);
 	display: grid;
+	align-content: start;
 	gap: 14px;
 	box-sizing: border-box;
 }
@@ -529,6 +530,7 @@
 	}
 
 	.request-config-card {
+		position: relative;
 		padding: 14px;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
@@ -542,6 +544,14 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 12px;
+	}
+
+	/* UTC badge sits in the panel's top-right corner, above the content. */
+	.request-badge {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		z-index: 1;
 	}
 
 	.request-title-block {
@@ -640,6 +650,8 @@
 	.request-field input,
 	.request-field select {
 		width: 100%;
+		min-width: 0;
+		max-width: 100%;
 		height: 40px;
 		padding: 0 10px;
 		border: 1px solid var(--color-border);
@@ -774,12 +786,116 @@
 	}
 
 	.vessel-request-panel {
+		position: relative;
 		padding: 14px;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: 10px;
 		display: grid;
 		gap: 12px;
+	}
+
+	/* Selected count sits in the panel's top-right corner. */
+	.vessel-request-head strong {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		z-index: 1;
+	}
+
+	/* Load bar sits directly under "Request per Vessel". */
+	.request-load-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px;
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: 10px;
+	}
+
+	.request-load-copy {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.request-load-copy strong {
+		font-size: 12px;
+		font-weight: 900;
+	}
+
+	.request-load-copy span {
+		color: var(--text-secondary);
+		font-size: 11px;
+		font-weight: 700;
+	}
+
+	.request-load-bar .primary-btn {
+		flex: none;
+		width: auto;
+		height: 38px;
+		padding: 0 16px;
+	}
+
+	/* Phone-only trigger that opens the request drawer. */
+	.avs-request-trigger {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding: 12px 14px;
+		text-align: left;
+		background:
+			linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(14, 165, 233, 0.05)),
+			var(--color-surface);
+		border: 1px solid rgba(59, 130, 246, 0.35);
+		border-radius: 12px;
+		box-shadow: var(--shadow-sm);
+		color: var(--text-primary);
+		cursor: pointer;
+	}
+
+	.avs-request-trigger:hover {
+		border-color: rgba(56, 189, 248, 0.55);
+	}
+
+	.avs-request-trigger-icon {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		color: #38bdf8;
+		background: rgba(56, 189, 248, 0.14);
+		border: 1px solid rgba(56, 189, 248, 0.28);
+	}
+
+	.avs-request-trigger-copy {
+		flex: 1;
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.avs-request-trigger-copy strong {
+		font-size: 13px;
+		font-weight: 900;
+		overflow-wrap: anywhere;
+	}
+
+	.avs-request-trigger-copy span {
+		color: var(--text-secondary);
+		font-size: 10.5px;
+		font-weight: 700;
+	}
+
+	.avs-request-trigger > svg {
+		flex: none;
+		color: var(--text-secondary);
 	}
 
 	.vessel-request-head {
@@ -866,6 +982,148 @@
 		gap: 10px;
 	}
 
+	/* Carousel wrappers: plain grid items on desktop, slides on phones. */
+	.vessel-request-slide {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.vessel-request-slide > .vessel-request-card {
+		flex: 1;
+	}
+
+	.vessel-request-carousel-controls {
+		display: none;
+	}
+
+	/* ---- Load Summary drawer (slides in from the right) ---- */
+	.avs-drawer-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 1600;
+		background: rgba(2, 6, 23, 0.62);
+		backdrop-filter: blur(2px);
+		animation: avs-drawer-fade 160ms ease;
+	}
+
+	.avs-drawer {
+		position: fixed;
+		top: 0;
+		right: 0;
+		z-index: 1601;
+		width: min(430px, calc(100vw - 32px));
+		height: 100dvh;
+		max-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		background: var(--color-surface);
+		border-left: 1px solid var(--color-border);
+		box-shadow: -18px 0 44px rgba(2, 6, 23, 0.55);
+		animation: avs-drawer-in 200ms cubic-bezier(0.22, 0.72, 0.26, 1);
+	}
+
+	.avs-drawer-head {
+		flex: none;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 14px 16px;
+		border-bottom: 1px solid var(--color-border-subtle);
+		background:
+			linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(14, 165, 233, 0.04)),
+			var(--color-surface);
+	}
+
+	.avs-drawer-title {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+	}
+
+	.avs-drawer-head h2 {
+		margin: 4px 0 0;
+		font-size: 17px;
+		font-weight: 900;
+	}
+
+	.avs-drawer-close {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 30px;
+		height: 30px;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-surface);
+		color: var(--text-secondary);
+		cursor: pointer;
+	}
+
+	.avs-drawer-close:hover {
+		color: var(--text-primary);
+		border-color: rgba(59, 130, 246, 0.45);
+	}
+
+	.avs-drawer-body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 14px;
+		display: grid;
+		align-content: start;
+		gap: 12px;
+		background: var(--color-elevated);
+	}
+
+	.avs-drawer-error {
+		padding: 10px 12px;
+		font-size: 11px;
+	}
+
+	/* The drawer hosts the real vessel + request panels. */
+	.avs-drawer-panels {
+		display: grid;
+		gap: 12px;
+		min-width: 0;
+	}
+
+	/* Let the vessel panel grow with the sheet body, but cap the list height
+	   so long fleets stay scrollable inside the drawer. */
+	.avs-drawer .vessel-panel {
+		height: auto;
+		max-height: none;
+	}
+
+	.avs-drawer .vessel-list {
+		max-height: min(320px, 40vh);
+	}
+
+	.avs-drawer-foot {
+		flex: none;
+		padding: 12px 14px;
+		border-top: 1px solid var(--color-border-subtle);
+		background: var(--color-surface);
+	}
+
+	.avs-drawer-submit {
+		width: 100%;
+		height: 40px;
+		justify-content: center;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.avs-drawer,
+		.avs-drawer-backdrop {
+			animation: none;
+		}
+	}
+
 	@media (max-width: 1200px) {
 		.request-config-grid,
 		.request-summary-strip {
@@ -879,34 +1137,62 @@
 
 	@media (max-width: 760px) {
 		.request-config-head,
-		.request-presets,
 		.vessel-request-head {
 			flex-direction: column;
-			align-items: stretch;
+			align-items: flex-start;
+			gap: 8px;
 		}
 
+		.request-title-block,
+		.vessel-request-head h3,
+		.vessel-request-head p {
+			width: 100%;
+		}
+
+		/* Start | End on one row, then UTC Mode | Default UTC on the next. */
 		.request-config-grid,
 		.request-summary-strip,
 		.vessel-request-fields {
-			grid-template-columns: 1fr;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
-		.request-preset-buttons,
-		.request-actions {
-			justify-content: stretch;
+		/* Quick range: the three presets sit side by side. */
+		.request-presets {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 6px;
+		}
+
+		.request-preset-buttons {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 6px;
 		}
 
 		.request-preset-buttons button,
 		.request-actions .secondary-btn {
 			width: 100%;
+			height: 30px;
+			padding: 0 6px;
+			font-size: 9.5px;
+		}
+
+		.request-actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
+		}
+
+		.request-actions .secondary-btn {
+			height: 32px;
 		}
 
 		.vessel-request-title {
-			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: 8px;
 		}
 
 		.vessel-utc-pill {
-			grid-column: 1 / -1;
 			width: fit-content;
 		}
 	}
@@ -1183,5 +1469,487 @@
 		.secondary-btn {
 			width: 100%;
 		}
+	}
+
+	/* Unified phone layout + type scale (matches Fuel Management, reports, SLD). */
+	@media (max-width: 760px) {
+		padding: 10px;
+		gap: 10px;
+
+		.page-kicker,
+		.section-kicker {
+			font-size: 9px;
+		}
+
+		.section-heading-icon {
+			width: 32px;
+			height: 32px;
+			border-radius: 10px;
+		}
+
+		.mini-heading-icon {
+			width: 24px;
+			height: 24px;
+			border-radius: 8px;
+		}
+
+		.section-heading {
+			gap: 10px;
+		}
+
+		/* Header. */
+		.avs-header-card {
+			gap: 10px;
+		}
+
+		.avs-header-card h1 {
+			margin: 6px 0 2px;
+			font-size: 18px;
+		}
+
+		.avs-header-card p {
+			display: none;
+		}
+
+		.primary-btn,
+		.secondary-btn {
+			height: 34px;
+			font-size: 10px;
+		}
+
+		.status-box {
+			padding: 10px 12px;
+			font-size: 11px;
+		}
+
+		/* Summary cards: compact, side by side. */
+		.summary-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: start;
+			gap: 8px;
+		}
+
+		.summary-card {
+			min-height: 0;
+			padding: 10px 12px;
+		}
+
+		.summary-card-head {
+			gap: 7px;
+		}
+
+		.summary-card-icon {
+			width: 20px;
+			height: 20px;
+			border-radius: 6px;
+		}
+
+		.summary-card span:not(.summary-card-icon) {
+			font-size: 9px;
+			letter-spacing: 0;
+		}
+
+		.summary-card strong {
+			margin-top: 5px;
+			font-size: 16px;
+		}
+
+		/* Section headers. */
+		.section-header {
+			min-height: 46px;
+			padding: 10px 12px;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		/* Header pills/buttons hug their content instead of spanning the row. */
+		.section-header .section-heading {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.section-header .secondary-btn {
+			width: auto;
+			flex: none;
+			height: 30px;
+			padding: 0 10px;
+			font-size: 9.5px;
+		}
+
+		.section-header h2 {
+			margin-top: 4px;
+			font-size: 14px;
+		}
+
+		.section-header strong {
+			padding: 4px 8px;
+			font-size: 9.5px;
+		}
+
+		/* Vessel panel: three tiles per row. */
+		.vessel-panel {
+			height: auto;
+			max-height: min(360px, 52vh);
+		}
+
+		.vessel-tools {
+			padding: 10px;
+			gap: 8px;
+		}
+
+		.vessel-tools input {
+			height: 36px;
+			font-size: 11px;
+		}
+
+		.vessel-list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 6px;
+			padding: 8px;
+		}
+
+		.vessel-check-tile {
+			min-height: 34px;
+			padding: 5px 6px 5px 4px;
+		}
+
+		.vessel-check-name {
+			font-size: 9.5px;
+			line-height: 1.25;
+		}
+
+		.vessel-check-corner {
+			width: 16px;
+			height: 16px;
+		}
+
+		.vessel-check-corner svg {
+			width: 9px;
+			height: 9px;
+		}
+
+		/* Request panel. */
+		.request-load-bar {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 8px;
+		}
+
+		.request-load-copy strong {
+			font-size: 11px;
+		}
+
+		.request-load-copy span {
+			font-size: 10px;
+		}
+
+		.request-load-bar .primary-btn {
+			width: 100%;
+			height: 34px;
+			font-size: 10px;
+		}
+
+		/* Request trigger opens the drawer; card stays readable at 320px. */
+		.avs-request-trigger {
+			gap: 10px;
+			padding: 11px 12px;
+		}
+
+		.avs-request-trigger-icon {
+			width: 32px;
+			height: 32px;
+			border-radius: 10px;
+		}
+
+		.avs-request-trigger-copy strong {
+			font-size: 12px;
+		}
+
+		.avs-request-trigger-copy span {
+			font-size: 10px;
+		}
+
+		/* Request drawer: narrow sheet with a left gap. */
+		.avs-drawer {
+			width: calc(100vw - 100px);
+		}
+
+		.avs-drawer-head {
+			padding: 12px;
+		}
+
+		.avs-drawer-head h2 {
+			margin-top: 3px;
+			font-size: 14px;
+		}
+
+		.avs-drawer-close {
+			width: 28px;
+			height: 28px;
+		}
+
+		.avs-drawer-body {
+			padding: 10px;
+			gap: 10px;
+		}
+
+		.avs-drawer-foot {
+			padding: 10px 12px;
+		}
+
+		.avs-drawer-submit {
+			height: 34px;
+			font-size: 10px;
+		}
+
+		.column-toolbar {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 6px;
+			margin-bottom: 10px;
+		}
+
+		.column-toolbar .secondary-btn {
+			height: 30px;
+			padding: 0 6px;
+			font-size: 9.5px;
+		}
+
+		.column-group {
+			padding: 10px;
+		}
+
+		.column-group h3 {
+			font-size: 11px;
+		}
+
+		.check-row {
+			font-size: 10.5px;
+		}
+
+		.summary-request-body {
+			padding: 10px;
+			gap: 10px;
+		}
+
+		.request-config-card,
+		.vessel-request-panel {
+			padding: 12px;
+		}
+
+		/* Badges track the tighter phone padding. */
+		.request-badge,
+		.vessel-request-head strong {
+			top: 12px;
+			right: 12px;
+		}
+
+		.request-config-card {
+			gap: 12px;
+		}
+
+		.request-icon {
+			width: 28px;
+			height: 28px;
+			border-radius: 9px;
+		}
+
+		.request-title-block h3,
+		.vessel-request-head h3 {
+			font-size: 12px;
+		}
+
+		.request-title-block p,
+		.vessel-request-head p {
+			margin-top: 2px;
+			font-size: 10px;
+		}
+
+		.request-badge,
+		.vessel-request-head strong,
+		.vessel-utc-pill {
+			padding: 4px 8px;
+			font-size: 9.5px;
+		}
+
+		.request-field span {
+			font-size: 9px;
+		}
+
+		.request-field input,
+		.request-field select {
+			height: 34px;
+			padding: 0 8px;
+			font-size: 11px;
+		}
+
+		.timezone-auto-pill {
+			font-size: 8.5px;
+		}
+
+		/* Per-vessel cards are narrower: tighter input type so the datetime fits. */
+		.vessel-request-fields .request-field input,
+		.vessel-request-fields .request-field select {
+			height: 34px;
+			padding: 0 6px;
+			font-size: 10px;
+		}
+
+		/* UTC Mode spans the row when its offset field is hidden on phones. */
+		.request-field.wide {
+			grid-column: 1 / -1;
+		}
+
+		.request-presets {
+			padding: 8px 10px;
+		}
+
+		.request-presets > span {
+			font-size: 9px;
+		}
+
+		.request-summary-item {
+			padding: 10px;
+			gap: 4px;
+		}
+
+		.request-summary-item span {
+			font-size: 9px;
+		}
+
+		.request-summary-item strong {
+			font-size: 10.5px;
+		}
+
+		/* Vessel request cards: one card per slide. */
+		.vessel-request-list {
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: flex-start;
+			gap: 0;
+			max-height: none;
+			overflow-x: auto;
+			overflow-y: hidden;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+			padding-right: 0;
+		}
+
+		.vessel-request-list::-webkit-scrollbar {
+			display: none;
+		}
+
+		.vessel-request-slide {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 0 2px 2px;
+		}
+
+		.vessel-request-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+		}
+
+		.vessel-request-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+		}
+
+		.vessel-request-carousel-controls button:disabled {
+			opacity: 0.4;
+		}
+
+		.vessel-request-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 10px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.vessel-avatar {
+			width: 26px;
+			height: 26px;
+			border-radius: 8px;
+			font-size: 11px;
+		}
+
+		.vessel-request-name strong {
+			font-size: 11px;
+		}
+
+		.vessel-request-name small {
+			font-size: 9px;
+		}
+
+		.empty-box {
+			padding: 14px;
+			font-size: 11px;
+		}
+
+		/* Columns selector + progress. */
+		.column-selector {
+			padding: 10px;
+		}
+
+		.loading-row {
+			padding: 12px;
+		}
+
+		.loading-row strong {
+			font-size: 12px;
+		}
+
+		.loading-row span {
+			font-size: 10px;
+		}
+	}
+
+	/* Very narrow phones: shrink preset labels so all three stay on one row. */
+	@media (max-width: 379px) {
+		.request-preset-buttons button {
+			font-size: 8.5px;
+		}
+
+		/* Full datetime values need the whole card width on ultra-narrow screens. */
+		.request-config-grid,
+		.vessel-request-fields {
+			grid-template-columns: 1fr;
+		}
+	}
+}
+
+@keyframes avs-drawer-in {
+	from {
+		transform: translateX(100%);
+	}
+	to {
+		transform: translateX(0);
+	}
+}
+
+@keyframes avs-drawer-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
 	}
 }

@@ -474,6 +474,25 @@
 	}
 
 	@media (max-width: 760px) {
+		.deviation-alert-title > span {
+			font-size: 9px;
+		}
+
+		.deviation-alert-title h2 {
+			font-size: 14px;
+			line-height: 1.3;
+		}
+
+		.deviation-alert-title p,
+		.deviation-alert-item > p,
+		.deviation-alert-actions button {
+			font-size: 10px;
+		}
+
+		.deviation-item-heading strong {
+			font-size: 12px;
+		}
+
 		.deviation-alert-dialog {
 			width: calc(100vw - 20px);
 			max-height: calc(100vh - 20px);

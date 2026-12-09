@@ -453,9 +453,9 @@
 		min-height: 58px;
 		padding: 12px 14px;
 		border-bottom: 1px solid var(--color-border-subtle);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
 		gap: 12px;
 		background: var(--color-surface);
 	}
@@ -505,6 +505,8 @@
 	}
 
 	.section-header > strong {
+		align-self: start;
+		justify-self: end;
 		padding: 5px 10px;
 		border-radius: 999px;
 		background: var(--color-accent-muted);
@@ -516,11 +518,14 @@
 	}
 
 	.event-filter-card {
+		--filter-control-height: 36px;
 		padding: 12px;
-		display: flex;
+		display: grid;
+		grid-template-columns:
+			minmax(0, 1.4fr) minmax(110px, 0.65fr) minmax(85px, 0.5fr)
+			minmax(0, 1.4fr) auto;
 		align-items: end;
 		gap: 10px;
-		flex-wrap: wrap;
 		background: var(--color-elevated);
 		border-bottom: 1px solid var(--color-border-subtle);
 	}
@@ -528,6 +533,7 @@
 	.event-filter-card > label,
 	.event-dropdown-field {
 		display: grid;
+		min-width: 0;
 		gap: 5px;
 	}
 
@@ -540,9 +546,11 @@
 	}
 
 	.event-filter-card > label > select {
-		height: 32px;
-		min-width: 150px;
+		width: 100%;
+		height: var(--filter-control-height);
+		min-width: 0;
 		border: 1px solid var(--color-border);
+		border-radius: 8px;
 		background: var(--color-surface);
 		padding: 0 9px;
 		color: var(--text-primary);
@@ -565,10 +573,7 @@
 	}
 
 	.event-dropdown-field {
-		flex: 1 1 250px;
-		max-width: 340px;
-		min-width: 0;
-		align-self: flex-end;
+		width: 100%;
 	}
 
 	.alarm-type-filter,
@@ -578,9 +583,10 @@
 	}
 
 	:is(.alarm-type-filter, .vessel-filter) summary {
-		height: 32px;
+		height: var(--filter-control-height);
 		padding: 0 9px;
 		border: 1px solid var(--color-border);
+		border-radius: 8px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -845,9 +851,16 @@
 	}
 
 	.filter-actions {
-		display: flex;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(70px, 1fr));
 		gap: 8px;
-		flex-wrap: wrap;
+		align-self: end;
+	}
+
+	.filter-actions button {
+		width: 100%;
+		min-width: 0;
+		height: var(--filter-control-height);
 	}
 
 	.primary-btn,
@@ -1029,12 +1042,60 @@
 		background: var(--color-surface);
 	}
 
+	@media (max-width: 1000px) {
+		.event-filter-card {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.event-dropdown-field,
+		.filter-actions {
+			grid-column: 1 / -1;
+		}
+
+		.filter-actions {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
 	@media (max-width: 760px) {
-		.event-dropdown-field {
-			width: 100%;
-			max-width: none;
-			flex: 0 0 auto;
-			align-self: stretch;
+		.section-header h2 {
+			font-size: 14px;
+			line-height: 1.4;
+		}
+
+		.section-kicker,
+		.event-filter-card > label > span,
+		.event-dropdown-field > span,
+		.alarm-type-dropdown-head > span,
+		.vessel-filter-info,
+		.vessel-filter-hint {
+			font-size: 9px;
+		}
+
+		.section-header > strong,
+		.filter-option-name,
+		.vessel-search-empty,
+		.primary-btn,
+		.secondary-btn,
+		.recording-btn,
+		.empty-box {
+			font-size: 10px;
+		}
+
+		.event-filter-card > label > select,
+		.event-filter-card > label > select option,
+		.vessel-search input {
+			font-size: 11px;
+		}
+
+		/* Keep table data readable; wide tables remain horizontally scrollable. */
+		table,
+		td {
+			font-size: 11px;
+		}
+
+		.status-pill {
+			font-size: 9px;
 		}
 
 		.alarm-type-dropdown,
@@ -1043,11 +1104,8 @@
 			box-sizing: border-box;
 		}
 
-		.event-filter-card,
-		.filter-actions {
-			width: 100%;
-			flex-direction: column;
-			align-items: stretch;
+		.event-filter-card {
+			padding: 10px;
 		}
 
 		.event-filter-card > label > select,
@@ -1058,8 +1116,8 @@
 		}
 
 		.section-header {
-			align-items: flex-start;
-			flex-direction: column;
+			padding: 10px;
+			gap: 8px;
 		}
 
 		.pagination-bar {
@@ -1076,13 +1134,13 @@
 			max-width: 132px;
 			min-width: 0;
 			padding: 8px 10px;
-			font-size: 11px;
+			font-size: 10px;
 			white-space: nowrap;
 		}
 
 		.pagination-bar span {
 			flex: none;
-			font-size: 11px;
+			font-size: 10px;
 			text-align: center;
 			white-space: nowrap;
 		}

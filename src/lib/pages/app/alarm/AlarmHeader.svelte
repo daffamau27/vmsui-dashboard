@@ -49,7 +49,12 @@
 			</button>
 		{/if}
 
-		<button type="button" class="primary-btn" onclick={() => onAcknowledgeAll?.()} disabled={acknowledging}>
+		<button
+			type="button"
+			class="primary-btn"
+			onclick={() => onAcknowledgeAll?.()}
+			disabled={acknowledging}
+		>
 			<CheckCheck size={14} strokeWidth={2.6} aria-hidden="true" />
 			<span>{acknowledging ? 'Acknowledging...' : 'Acknowledge All'}</span>
 		</button>
@@ -193,6 +198,20 @@
 	}
 
 	@media (max-width: 760px) {
+		/* Match the mobile type scale used by Daily and Monthly Report. */
+		.alarm-header-card h1 {
+			font-size: 18px;
+		}
+
+		.alarm-header-card p {
+			font-size: 10px;
+			line-height: 1.4;
+		}
+
+		.page-kicker {
+			font-size: 9px;
+		}
+
 		.alarm-header-card {
 			align-items: stretch;
 			flex-direction: column;
@@ -208,6 +227,7 @@
 		.secondary-btn {
 			width: 100%;
 			min-width: 0;
+			font-size: 10px;
 		}
 	}
 </style>

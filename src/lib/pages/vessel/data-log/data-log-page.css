@@ -710,8 +710,11 @@
 	.column-grid {
 		padding: 12px;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(160px, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 8px;
+		max-height: 240px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 
 	.column-item {
@@ -1340,7 +1343,7 @@
 		}
 
 		.column-grid {
-			grid-template-columns: repeat(2, minmax(160px, 1fr));
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
 		.deviation-metric-band,
@@ -1392,7 +1395,9 @@
 		}
 
 		.column-grid {
-			grid-template-columns: 1fr;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 6px;
+			padding: 10px;
 		}
 
 		.deviation-metric-band,
@@ -1423,6 +1428,214 @@
 
 		.data-log-table-wrapper {
 			max-height: calc(100vh - 500px);
+		}
+
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.data-log-header-card p {
+			display: none;
+		}
+
+		.data-log-header-card h1 {
+			font-size: 18px;
+		}
+
+		/* Unified mobile type scale (matches the other vessel pages). */
+		.page-kicker,
+		.section-kicker {
+			font-size: 9px;
+		}
+
+		.header-meta span {
+			font-size: 9px;
+		}
+
+		.header-meta strong {
+			font-size: 13px;
+		}
+
+		.filter-card label span {
+			font-size: 9px;
+		}
+
+		.timezone-auto-pill {
+			font-size: 8px;
+		}
+
+		.filter-card input,
+		.filter-card select {
+			font-size: 10px;
+		}
+
+		.time-preset-row > span,
+		.time-preset-list button {
+			font-size: 9px;
+		}
+
+		.primary-btn,
+		.export-btn {
+			font-size: 10px;
+		}
+
+		.status-box,
+		.empty-box {
+			font-size: 10px;
+		}
+
+		.date-range-overlay-card h2 {
+			font-size: 16px;
+		}
+
+		.date-range-overlay-card p {
+			font-size: 11px;
+		}
+
+		.column-header h2,
+		.section-header h2 {
+			font-size: 14px;
+		}
+
+		.section-header > strong {
+			font-size: 10px;
+		}
+
+		.column-loading {
+			font-size: 9px;
+		}
+
+		.column-actions button {
+			font-size: 10px;
+		}
+
+		.column-warning {
+			font-size: 10px;
+		}
+
+		.column-item-name {
+			font-size: 10px;
+		}
+
+		.deviation-loading {
+			font-size: 10px;
+		}
+
+		.deviation-total-card span,
+		.rpm-limit-strip span {
+			font-size: 9px;
+		}
+
+		.deviation-total-card strong,
+		.rpm-limit-strip strong {
+			font-size: 12px;
+		}
+
+		.deviation-total-card strong {
+			font-size: 16px;
+		}
+
+		.deviation-summary-item span {
+			font-size: 11px;
+		}
+
+		.deviation-summary-item p {
+			font-size: 10px;
+		}
+
+		.deviation-summary-value strong {
+			font-size: 20px;
+		}
+
+		.deviation-summary-value small {
+			font-size: 9px;
+		}
+
+		.deviation-table th {
+			font-size: 9px;
+		}
+
+		.deviation-table td {
+			font-size: 10px;
+		}
+
+		.deviation-type-chip {
+			font-size: 9px;
+		}
+
+		.data-log-table thead th {
+			font-size: 9px;
+			line-height: 1.2;
+		}
+
+		.data-log-table tbody td {
+			font-size: 10px;
+		}
+
+		.row-highlight-legend,
+		.row-highlight-notice {
+			font-size: 10px;
+		}
+
+		.lazy-load-footer,
+		.load-more-btn {
+			font-size: 10px;
+		}
+
+		.override-header h2 {
+			font-size: 15px;
+		}
+
+		.override-header p {
+			font-size: 11px;
+		}
+
+		.override-field span {
+			font-size: 10px;
+		}
+
+		.override-field input[type='text'],
+		.override-field input[type='file'],
+		.ghost-btn,
+		.danger-btn {
+			font-size: 11px;
+		}
+
+		.override-field small {
+			font-size: 10px;
+		}
+
+		.override-imports-header h3 {
+			font-size: 13px;
+		}
+
+		.override-imports-header p {
+			font-size: 11px;
+		}
+
+		.override-imports-header > strong {
+			font-size: 10px;
+		}
+
+		.override-imports-loading {
+			font-size: 10px;
+		}
+
+		.override-import-main strong {
+			font-size: 11px;
+		}
+
+		.override-import-main small {
+			font-size: 10px;
+		}
+
+		.override-import-meta span {
+			font-size: 9px;
+		}
+
+		.override-import-meta strong {
+			font-size: 10px;
+		}
+
+		.override-imports-pagination span {
+			font-size: 10px;
 		}
 	}
 }

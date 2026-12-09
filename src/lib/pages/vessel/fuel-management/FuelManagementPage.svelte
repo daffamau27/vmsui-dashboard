@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { fourDigitDateYear } from '$lib/actions/fourDigitDateYear.js';
 	import { selectedVesselId, selectedVesselInfo } from '$lib/stores/selectedVessel.svelte.js';
 	import { setPageStatus } from '$lib/stores/pageStatusStore.svelte.js';
@@ -23,6 +23,7 @@
 		getFuelVdorComparison
 	} from '$lib/api/fuelManagementApi.js';
 	import { getAutoTimezoneLabelFromSources } from '$lib/utils/autoTimezoneLabel.js';
+	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 
 	let { active = true, autoLoad = false } = $props();
 
@@ -91,6 +92,14 @@
 
 	onMount(() => {
 		if (autoLoad) loadHistoryCurrent(1);
+
+		const media = window.matchMedia('(max-width: 760px)');
+		const updateMobile = () => (isMobileFuelOps = media.matches);
+		updateMobile();
+		media.addEventListener('change', updateMobile);
+		return () => {
+			media.removeEventListener('change', updateMobile);
+		};
 	});
 
 	const tableConfigs = [
@@ -668,11 +677,70 @@
 
 	function openFuelOperationOverlay() {
 		showFuelOperationOverlay = true;
+		fuelOpFormPage = 0;
 	}
 
 	function closeFuelOperationOverlay() {
 		showFuelOperationOverlay = false;
 	}
+
+	// Mobile-only carousel: one operation form per slide.
+	let fuelOpFormCarousel = $state(null);
+	let fuelOpFormPage = $state(0);
+	let isMobileFuelOps = $state(false);
+	const fuelOpFormCount = $derived((canManageRob ? 1 : 0) + (canManageTransactions ? 1 : 0));
+
+	function scrollToFuelOpPage(index, behavior = 'smooth') {
+		if (!fuelOpFormCarousel || !isMobileFuelOps) return;
+		const next = Math.max(0, Math.min(index, fuelOpFormCount - 1));
+		const slides = fuelOpFormCarousel.children;
+		if (!slides[next]) return;
+		fuelOpFormCarousel.scrollTo({
+			left: slides[next].offsetLeft - slides[0].offsetLeft,
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior
+		});
+	}
+
+	function handleFuelOpCarouselScroll() {
+		if (!fuelOpFormCarousel || !isMobileFuelOps) return;
+		const slides = fuelOpFormCarousel.children;
+		const step = slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : 0;
+		fuelOpFormPage = step
+			? Math.max(0, Math.min(fuelOpFormCount - 1, Math.round(fuelOpFormCarousel.scrollLeft / step)))
+			: 0;
+	}
+
+	// Realign the visible form slide when the carousel mounts or the viewport changes.
+	$effect(() => {
+		const element = fuelOpFormCarousel;
+		const count = fuelOpFormCount;
+		const mobile = isMobileFuelOps;
+		let cancelled = false;
+		untrack(() => {
+			fuelOpFormPage = Math.max(0, Math.min(fuelOpFormPage, count - 1));
+			if (element) {
+				tick().then(() => {
+					if (cancelled) return;
+					if (mobile) scrollToFuelOpPage(fuelOpFormPage, 'instant');
+					else element.scrollLeft = 0;
+				});
+			}
+		});
+		return () => (cancelled = true);
+	});
+
+	$effect(() => {
+		if (!fuelOpFormCarousel || !isMobileFuelOps) return;
+		let width = fuelOpFormCarousel.clientWidth;
+		const observer = new ResizeObserver(() => {
+			if (fuelOpFormCarousel && fuelOpFormCarousel.clientWidth !== width) {
+				width = fuelOpFormCarousel.clientWidth;
+				scrollToFuelOpPage(fuelOpFormPage, 'instant');
+			}
+		});
+		observer.observe(fuelOpFormCarousel);
+		return () => observer.disconnect();
+	});
 
 	function getErrorMessage(err, fallback = 'An error occurred.') {
 		return err?.data?.message || err?.response?.data?.message || err?.message || fallback;
@@ -1891,98 +1959,148 @@
 						<div class="empty-state">{currentUserError}</div>
 					{:else if canManageFuelOperations}
 						<div class="operation-grid modal-operation-grid">
-							{#if canManageRob}
-								<form
-									class="mini-form"
-									onsubmit={(event) => {
-										event.preventDefault();
-										submitRob();
-									}}
-								>
-									<h3>Save / Adjust ROB</h3>
-									<label>
-										<span>Datetime</span>
-										<input
-											type="datetime-local"
-											use:fourDigitDateYear
-											bind:value={robForm.datetime}
-										/>
-									</label>
-									<label>
-										<span>ROB (L)</span>
-										<input
-											type="number"
-											min="0"
-											step="0.01"
-											bind:value={robForm.rob}
-											placeholder="52000.50"
-										/>
-									</label>
-									<label>
-										<span>Note</span>
-										<input
-											type="text"
-											bind:value={robForm.note}
-											placeholder="Initial tank sounding"
-										/>
-									</label>
-									<button type="submit" disabled={actionLoading === 'rob'}>
-										{actionLoading === 'rob' ? 'Saving...' : 'Save ROB'}
-									</button>
-								</form>
-							{/if}
-
-							{#if canManageTransactions}
-								<form
-									class="mini-form"
-									onsubmit={(event) => {
-										event.preventDefault();
-										submitTransaction();
-									}}
-								>
-									<h3>Bunkering Transaction</h3>
-									<label>
-										<span>Datetime</span>
-										<input
-											type="datetime-local"
-											use:fourDigitDateYear
-											bind:value={transactionForm.datetime}
-										/>
-									</label>
-									<div class="split-fields">
-										<label>
-											<span>Received (L)</span>
-											<input
-												type="number"
-												min="0"
-												step="0.01"
-												bind:value={transactionForm.received}
-												placeholder="15000"
-											/>
-										</label>
-										<label>
-											<span>Consumption (L)</span>
-											<input
-												type="number"
-												min="0"
-												step="0.01"
-												bind:value={transactionForm.consumption}
-												placeholder="0"
-											/>
-										</label>
+							<div
+								class="fuel-op-form-carousel"
+								class:single-form={fuelOpFormCount === 1}
+								bind:this={fuelOpFormCarousel}
+								onscroll={handleFuelOpCarouselScroll}
+								role="region"
+								aria-roledescription={isMobileFuelOps ? 'carousel' : undefined}
+								aria-label="Fuel operations forms"
+							>
+								{#if canManageRob}
+									<div
+										class="fuel-op-form-slide"
+										role={isMobileFuelOps ? 'group' : undefined}
+										aria-roledescription={isMobileFuelOps ? 'slide' : undefined}
+										aria-label={isMobileFuelOps ? 'Save or adjust ROB form' : undefined}
+										inert={isMobileFuelOps && fuelOpFormPage !== 0}
+									>
+										<form
+											class="mini-form"
+											onsubmit={(event) => {
+												event.preventDefault();
+												submitRob();
+											}}
+										>
+											<h3>Save / Adjust ROB</h3>
+											<label>
+												<span>Datetime</span>
+												<input
+													type="datetime-local"
+													use:fourDigitDateYear
+													bind:value={robForm.datetime}
+												/>
+											</label>
+											<label>
+												<span>ROB (L)</span>
+												<input
+													type="number"
+													min="0"
+													step="0.01"
+													bind:value={robForm.rob}
+													placeholder="52000.50"
+												/>
+											</label>
+											<label>
+												<span>Note</span>
+												<input
+													type="text"
+													bind:value={robForm.note}
+													placeholder="Initial tank sounding"
+												/>
+											</label>
+											<button type="submit" disabled={actionLoading === 'rob'}>
+												{actionLoading === 'rob' ? 'Saving...' : 'Save ROB'}
+											</button>
+										</form>
 									</div>
-									<label>
-										<span>Note</span>
-										<input
-											type="text"
-											bind:value={transactionForm.note}
-											placeholder="Bunkering receipt"
-										/>
-									</label>
-									<button type="submit" disabled={actionLoading === 'transaction'}>
-										{actionLoading === 'transaction' ? 'Saving...' : 'Apply Transaction'}
+								{/if}
+
+								{#if canManageTransactions}
+									<div
+										class="fuel-op-form-slide"
+										role={isMobileFuelOps ? 'group' : undefined}
+										aria-roledescription={isMobileFuelOps ? 'slide' : undefined}
+										aria-label={isMobileFuelOps ? 'Bunkering transaction form' : undefined}
+										inert={isMobileFuelOps && fuelOpFormPage !== (canManageRob ? 1 : 0)}
+									>
+										<form
+											class="mini-form"
+											onsubmit={(event) => {
+												event.preventDefault();
+												submitTransaction();
+											}}
+										>
+											<h3>Bunkering Transaction</h3>
+											<label>
+												<span>Datetime</span>
+												<input
+													type="datetime-local"
+													use:fourDigitDateYear
+													bind:value={transactionForm.datetime}
+												/>
+											</label>
+											<div class="split-fields">
+												<label>
+													<span>Received (L)</span>
+													<input
+														type="number"
+														min="0"
+														step="0.01"
+														bind:value={transactionForm.received}
+														placeholder="15000"
+													/>
+												</label>
+												<label>
+													<span>Consumption (L)</span>
+													<input
+														type="number"
+														min="0"
+														step="0.01"
+														bind:value={transactionForm.consumption}
+														placeholder="0"
+													/>
+												</label>
+											</div>
+											<label>
+												<span>Note</span>
+												<input
+													type="text"
+													bind:value={transactionForm.note}
+													placeholder="Bunkering receipt"
+												/>
+											</label>
+											<button type="submit" disabled={actionLoading === 'transaction'}>
+												{actionLoading === 'transaction' ? 'Saving...' : 'Apply Transaction'}
+											</button>
+										</form>
+									</div>
+								{/if}
+							</div>
+
+							{#if fuelOpFormCount > 1}
+								<nav class="fuel-op-form-carousel-controls" aria-label="Fuel operations form pages">
+									<button
+										type="button"
+										aria-label="Previous fuel operation form"
+										disabled={fuelOpFormPage === 0}
+										onclick={() => scrollToFuelOpPage(fuelOpFormPage - 1)}
+									>
+										<ChevronLeft size={16} aria-hidden="true" />
 									</button>
-								</form>
+									<span aria-live="polite" aria-atomic="true">
+										{fuelOpFormPage + 1} / {fuelOpFormCount}
+									</span>
+									<button
+										type="button"
+										aria-label="Next fuel operation form"
+										disabled={fuelOpFormPage >= fuelOpFormCount - 1}
+										onclick={() => scrollToFuelOpPage(fuelOpFormPage + 1)}
+									>
+										<ChevronRight size={16} aria-hidden="true" />
+									</button>
+								</nav>
 							{/if}
 
 							{#if canImportVdor}

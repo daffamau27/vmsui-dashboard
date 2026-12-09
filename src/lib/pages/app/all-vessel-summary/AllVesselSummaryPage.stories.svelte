@@ -2,6 +2,7 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import AllVesselSummaryPage from './AllVesselSummaryPage.svelte';
 	import AvsHeader from './AvsHeader.svelte';
+	import AvsRequestDrawer from './AvsRequestDrawer.svelte';
 	import AvsSummaryGrid from './AvsSummaryGrid.svelte';
 	import AvsVesselPanel from './AvsVesselPanel.svelte';
 	import AvsRequestPanel from './AvsRequestPanel.svelte';
@@ -142,13 +143,13 @@
 	parameters={{
 		docs: {
 			description: {
-				story: 'Header halaman dengan aksi reload daftar vessel dan muat ringkasan.'
+				story: 'Header halaman dengan aksi reload daftar vessel.'
 			}
 		}
 	}}
 >
 	<div class="avs-page" style="min-height: 100vh;">
-		<AvsHeader selectedDevicesCount={2} />
+		<AvsHeader />
 	</div>
 </Story>
 
@@ -223,7 +224,59 @@
 			onApplyTimezone={() => {}}
 			onSetVesselRange={() => {}}
 			onSetVesselTimezone={() => {}}
+			onRequestLoad={() => {}}
 		/>
+	</div>
+</Story>
+
+<Story
+	name="Request Drawer"
+	asChild
+	parameters={{
+		docs: {
+			description: {
+				story:
+					'Drawer dari kanan untuk HP: berisi panel Select Vessel dan Summary Request yang bisa diedit, dengan tombol Load Summary di footer.'
+			}
+		}
+	}}
+>
+	<div class="avs-page" style="min-height: 100vh;">
+		<AvsRequestDrawer open selectedDevicesCount={2} onConfirm={() => true}>
+			<div class="avs-drawer-panels">
+				<AvsVesselPanel
+					{devices}
+					filteredDevices={devices}
+					selectedDeviceIds={['101', '102']}
+					search=""
+					onToggleAll={() => {}}
+					onToggleSingle={() => {}}
+				/>
+
+				<AvsRequestPanel
+					presets={timePresets}
+					activeDefaultPresetLabel="Custom"
+					defaultStartDate="2026-10-22T00:00"
+					defaultEndDate="2026-10-22T09:42"
+					defaultTimezoneMode="auto"
+					defaultTimezoneOffset="+07:00"
+					autoTimezoneLabel="UTC+07:00"
+					selectedRangeSummary="2026-10-22 00:00 → 2026-10-22 09:42"
+					selectedDevicesCount={2}
+					selectedDevices={devices.slice(0, 2)}
+					{getVesselRange}
+					{getVesselTimezone}
+					{getDeviceAutoTimezoneLabel}
+					onApplyPreset={() => {}}
+					onApplyRange={() => {}}
+					onApplyTimezone={() => {}}
+					onSetVesselRange={() => {}}
+					onSetVesselTimezone={() => {}}
+					onRequestLoad={() => {}}
+					hideLoadBar
+				/>
+			</div>
+		</AvsRequestDrawer>
 	</div>
 </Story>
 

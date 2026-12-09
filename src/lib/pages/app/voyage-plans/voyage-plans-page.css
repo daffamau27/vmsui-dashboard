@@ -605,7 +605,7 @@
 
 	.voyage-grid {
 		display: grid;
-		grid-template-columns: minmax(520px, 1.08fr) minmax(410px, 0.92fr);
+		grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
 		grid-template-areas: 'list detail';
 		gap: 14px;
 		align-items: stretch;
@@ -627,6 +627,11 @@
 	.list-panel td.actions {
 		width: 126px;
 		min-width: 126px;
+	}
+
+	/* Phones only: opens the map view from the list (Plan Detail is hidden there). */
+	.list-panel .plan-map-action {
+		display: none;
 	}
 	.detail-panel {
 		grid-area: detail;
@@ -816,6 +821,10 @@
 
 	.active-assignment-table-wrap {
 		max-height: 360px;
+	}
+
+	.active-assignment-table-wrap table {
+		min-width: 780px;
 	}
 
 	.active-assignment-table-wrap td small {
@@ -1107,6 +1116,28 @@ label {
 .preview-box {
 	overflow: auto;
 	background: var(--color-surface);
+	scrollbar-width: thin;
+	scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+	overscroll-behavior-x: contain;
+}
+
+.table-wrap::-webkit-scrollbar,
+.route-table-wrap::-webkit-scrollbar,
+.route-editor::-webkit-scrollbar {
+	height: 8px;
+	width: 8px;
+}
+
+.table-wrap::-webkit-scrollbar-thumb,
+.route-table-wrap::-webkit-scrollbar-thumb,
+.route-editor::-webkit-scrollbar-thumb {
+	border-radius: 999px;
+	background: rgba(148, 163, 184, 0.45);
+}
+
+.table-wrap,
+.route-table-wrap {
+	box-shadow: inset -14px 0 14px -14px rgba(2, 6, 23, 0.5);
 }
 
 :where(.voyage-page, .modal-card, .plan-view-window) {
@@ -1373,7 +1404,7 @@ label {
 		margin-top: 7px;
 		overflow: hidden;
 		color: var(--text-primary);
-		font-size: 18px;
+		font-size: clamp(15px, 2.4vw, 18px);
 		font-weight: 900;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.15;
@@ -3394,5 +3425,739 @@ label {
 		.assign-button {
 			width: 100%;
 		}
+	}
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Responsive pass — fluid layout for fleet voyage plans
+   Wrap in :is() so these overrides outrank the base rules that
+   live inside :is(.voyage-page, .modal-card, .plan-view-window).
+   ───────────────────────────────────────────────────────────── */
+
+/* 1181px+: two columns; just soften the gap and let summary cards flow. */
+:is(.voyage-page, .modal-card, .plan-view-window) {
+	@media (max-width: 1280px) {
+		.voyage-grid {
+			gap: 12px;
+		}
+
+		.detail-summary {
+			grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+			gap: 10px;
+			padding: 12px;
+		}
+
+		.detail-summary div {
+			padding: 12px;
+		}
+
+		.assignment-filter-grid {
+			grid-template-columns:
+				minmax(0, 1fr) minmax(0, 1fr)
+				minmax(96px, 130px) auto;
+		}
+	}
+
+	/* Priority range: list/detail stack here instead of squeezing. */
+	@media (max-width: 1180px) {
+		.voyage-grid,
+		.voyage-grid.has-assign-panel {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'list'
+				'detail'
+				'assign';
+			grid-template-rows: auto;
+		}
+
+		.voyage-grid:not(.has-assign-panel) {
+			grid-template-areas:
+				'list'
+				'detail';
+		}
+
+		.list-panel .table-wrap {
+			max-height: 42vh;
+		}
+
+		.list-panel .table-wrap table {
+			min-width: 560px;
+		}
+
+		.assign-form-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.assign-field.full-width {
+			grid-column: 1 / -1;
+		}
+
+		.assignment-filter-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.assignment-filter-grid > label:last-of-type {
+			grid-column: 1 / 2;
+		}
+
+		.assignment-filter-grid > button {
+			grid-column: 2 / 3;
+			align-self: end;
+			width: 100%;
+		}
+
+		/* Route editor: map on top, points below, no dead vertical space. */
+		.route-map-editor {
+			grid-template-columns: minmax(0, 1fr);
+			height: auto;
+			min-height: 0;
+		}
+
+		.route-map-card {
+			order: 1;
+			height: clamp(340px, 54dvh, 520px);
+			min-height: 0;
+		}
+
+		.route-map-shell,
+		.route-map-shell .route-map,
+		.route-map {
+			min-height: 0;
+		}
+
+		.route-point-panel {
+			order: 2;
+			min-height: 0;
+			border-right: 0;
+			border-top: 1px solid var(--color-border-subtle);
+		}
+
+		.route-point-panel .route-editor {
+			height: auto;
+			max-height: 340px;
+		}
+
+		.plan-view-body {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) minmax(320px, 0.9fr);
+			overflow: auto;
+		}
+
+		.plan-view-summary {
+			grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+		}
+	}
+
+	/* Tablet / small laptop: tighten chrome, keep everything reachable. */
+	@media (max-width: 900px) {
+		& {
+			padding: 12px;
+		}
+
+		.voyage-header-card {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.voyage-header-card .header-actions {
+			justify-content: flex-start;
+			width: 100%;
+		}
+
+		.panel-toolbar,
+		.section-title,
+		.modal-header,
+		.assignments-toolbar {
+			align-items: flex-start;
+			flex-wrap: wrap;
+		}
+
+		.panel-toolbar > .search-input {
+			max-width: none;
+			width: 100%;
+		}
+
+		.route-map-overlay-toolbar {
+			flex-wrap: wrap;
+			row-gap: 8px;
+		}
+
+		.route-map-overlay-toolbar .route-title-actions {
+			flex: 1 1 100%;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			padding-bottom: 2px;
+			scrollbar-width: none;
+		}
+
+		.route-map-overlay-toolbar .route-title-actions::-webkit-scrollbar {
+			display: none;
+		}
+
+		.route-map-overlay-toolbar .route-title-actions button {
+			flex: 0 0 auto;
+		}
+
+		.route-map-native-controls {
+			gap: 6px;
+			max-width: calc(100% - 74px);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		.route-map-native-controls::-webkit-scrollbar {
+			display: none;
+		}
+
+		.pagination-bar {
+			justify-content: space-between;
+			row-gap: 8px;
+		}
+
+		.detail-toolbar-actions {
+			justify-content: flex-start;
+		}
+	}
+
+	/* Phones: tables become stacked cards (labels via ::before). */
+	@media (max-width: 720px) {
+		& {
+			padding: 10px;
+		}
+
+		/* ── Phone font floor ──
+		   Nothing below 11px on phones: labels, badges, table smalls and
+		   map controls are lifted from their 9–10px desktop sizes. */
+		.page-kicker,
+		.panel-kicker,
+		.assign-plan-preview span,
+		.assign-plan-preview em,
+		.assign-field > span,
+		.active-assignment-table-wrap td small,
+		.checkpoint-summary span,
+		.checkpoint-summary small,
+		.panel-toolbar span,
+		.detail-summary span,
+		.section-title span,
+		.map-mini-toolbar span,
+		.map-mini-meta span,
+		.plan-name-cell > small,
+		.plan-lock-pill,
+		.badge,
+		.transfer-box-head span,
+		.transfer-list button small,
+		.transfer-list em,
+		.form-lock-overlay span,
+		.locked-editor-overlay span,
+		.field-note,
+		.plan-view-summary span,
+		.plan-view-card-head span,
+		.route-title-actions button,
+		.route-import-copy span,
+		.route-import-preview span,
+		.route-map-source-control > span,
+		.route-map-source-control button,
+		.route-map-scale-label,
+		.legend-title-inline,
+		.legend-title,
+		.route-point-name-option small,
+		.route-point-name-option em,
+		.route-point-name-empty,
+		.route-point-name-new,
+		.saved-point-status {
+			font-size: 11px;
+		}
+
+		label,
+		th {
+			font-size: 11px;
+		}
+
+		.voyage-header-card h1 {
+			font-size: 19px;
+		}
+
+		/* Long description only adds height on small screens. */
+		.voyage-header-card p {
+			display: none;
+		}
+
+		.header-actions {
+			flex-wrap: wrap;
+		}
+
+		.header-actions button {
+			flex: 1 1 140px;
+		}
+
+		.detail-summary {
+			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		}
+
+		.detail-summary b {
+			white-space: normal;
+		}
+
+		.assign-form-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.assignment-filter-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.assignment-filter-grid > label:last-of-type,
+		.assignment-filter-grid > button {
+			grid-column: 1 / -1;
+		}
+
+		.checkpoint-summary {
+			max-width: none;
+		}
+
+		/* Phones: one compact row — Prev | Page x of y | Next, with the page
+		   size selector (Plan List only) spanning the row below. */
+		.pagination-bar {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: center;
+			justify-content: normal;
+			gap: 8px;
+			padding: 10px;
+		}
+
+		.pagination-bar button {
+			width: auto;
+			justify-content: center;
+			min-height: 32px;
+			padding: 6px 14px;
+		}
+
+		.pagination-bar span {
+			text-align: center;
+			white-space: nowrap;
+		}
+
+		.pagination-bar select {
+			grid-column: 1 / -1;
+			width: 100%;
+		}
+
+		.modal-footer {
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		.modal-footer button {
+			flex: 1 1 120px;
+		}
+
+		.route-map-editor {
+			margin: -10px -10px 12px;
+		}
+
+		.route-map-card {
+			height: clamp(300px, 46dvh, 420px);
+			min-height: 0;
+		}
+
+		.route-map-shell,
+		.route-map-shell .route-map,
+		.route-map {
+			min-height: 260px;
+		}
+
+		.route-editor table {
+			min-width: 560px;
+		}
+
+		.route-editor input {
+			height: 36px;
+			min-height: 36px;
+			font-size: 12px;
+		}
+
+		.route-editor .icon-action {
+			width: 32px;
+			height: 32px;
+			min-height: 32px;
+		}
+
+		.transfer-list {
+			height: 150px;
+		}
+
+		/* ── Plan List → compact table (Name | Status | Action) ──
+		   ID and Allowed Vessel are hidden so the table fits phones
+		   without horizontal scrolling. */
+		.list-panel .table-wrap {
+			max-height: 30vh;
+			overflow: auto;
+			overscroll-behavior: contain;
+			box-shadow: none;
+		}
+
+		.list-panel .table-wrap table {
+			display: table;
+			width: 100%;
+			min-width: 0;
+		}
+
+		.list-panel thead {
+			display: table-header-group;
+		}
+
+		.list-panel tbody {
+			display: table-row-group;
+		}
+
+		.list-panel tbody tr {
+			display: table-row;
+			padding: 0;
+			border: 0;
+			border-radius: 0;
+			background: transparent;
+		}
+
+		.list-panel tbody td {
+			display: table-cell;
+			gap: 0;
+			padding: 7px 8px;
+			border: 0;
+			border-bottom: 1px solid var(--color-border-subtle);
+			background: transparent;
+			white-space: normal;
+			text-align: left;
+			vertical-align: middle;
+		}
+
+		.list-panel tbody td:last-child {
+			border-bottom: 0;
+		}
+
+		.list-panel thead th {
+			display: table-cell;
+			padding: 8px;
+			white-space: nowrap;
+		}
+
+		/* Hide ID and Allowed Vessel columns on phones. */
+		.list-panel th:nth-child(1),
+		.list-panel td:nth-child(1),
+		.list-panel th:nth-child(4),
+		.list-panel td:nth-child(4) {
+			display: none;
+		}
+
+		.list-panel tbody td:nth-child(2) {
+			font-size: 12px;
+		}
+
+		.list-panel tbody td:nth-child(2) .plan-name-cell {
+			gap: 3px;
+		}
+
+		.list-panel tbody td:nth-child(2) .plan-name-cell > span {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		.list-panel tbody td:nth-child(3) {
+			white-space: nowrap;
+		}
+
+		.list-panel tbody td.actions {
+			width: auto;
+			min-width: 0;
+			padding-right: 0;
+			text-align: right;
+		}
+
+		.list-panel tbody td.actions .action-row {
+			gap: 4px;
+			margin-right: 5px;
+		}
+
+		/* "In use" is already shown under the plan name. */
+		.list-panel tbody td.actions .plan-lock-pill {
+			display: none;
+		}
+
+		/* Map action replaces the hidden Plan Detail panel on phones. */
+		.list-panel .plan-map-action {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			color: #bfdbfe;
+			background: rgba(37, 99, 235, 0.18);
+			border: 1px solid rgba(96, 165, 250, 0.4);
+			border-radius: 999px;
+		}
+
+		.list-panel .plan-map-action:hover:not(:disabled) {
+			border-color: rgba(147, 197, 253, 0.58);
+			background: rgba(37, 99, 235, 0.34);
+			color: #ffffff;
+		}
+
+		/* Plan Detail is not needed on phones — the map action covers it. */
+		.detail-panel {
+			display: none;
+		}
+
+		.voyage-grid,
+		.voyage-grid.has-assign-panel {
+			grid-template-areas:
+				'list'
+				'assign';
+		}
+
+		.voyage-grid:not(.has-assign-panel) {
+			grid-template-areas: 'list';
+		}
+
+		.list-panel .icon-action {
+			width: 28px;
+			height: 28px;
+			min-height: 28px;
+			font-size: 16px;
+		}
+
+		.list-panel tbody td.empty-cell {
+			justify-content: center;
+			padding: 18px;
+			text-align: center;
+		}
+
+		/* ── Active assignments → structured cards ──
+		   Explicit grid areas: vessel + id on top, plan, then full-width
+		   start / progress / checkpoints, and a divided "By" footer. */
+		.active-assignment-table-wrap {
+			max-height: none;
+			overflow: visible;
+			box-shadow: none;
+		}
+
+		.active-assignment-table-wrap table {
+			display: block;
+			min-width: 0;
+		}
+
+		.active-assignment-table-wrap thead {
+			display: none;
+		}
+
+		.active-assignment-table-wrap tbody {
+			display: grid;
+			gap: 10px;
+			padding: 10px;
+		}
+
+		.active-assignment-table-wrap tbody tr {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas:
+				'vessel id'
+				'plan plan'
+				'start start'
+				'progress progress'
+				'checks checks'
+				'by by';
+			align-items: center;
+			gap: 6px 10px;
+			padding: 12px;
+			border: 1px solid var(--color-border);
+			border-radius: 14px;
+			background: var(--color-surface);
+		}
+
+		.active-assignment-table-wrap tbody td {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 6px;
+			width: auto;
+			min-width: 0;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			white-space: normal;
+			text-align: left;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(1) {
+			grid-area: id;
+			justify-content: flex-end;
+			color: var(--text-secondary);
+			font-size: 11px;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(2) {
+			grid-area: vessel;
+			font-size: 13px;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(3) {
+			grid-area: plan;
+			color: var(--text-accent);
+			font-weight: 800;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(4) {
+			grid-area: start;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(5) {
+			grid-area: progress;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(6) {
+			grid-area: checks;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(7) {
+			grid-area: by;
+			border-top: 1px solid var(--color-border-subtle);
+			padding-top: 8px;
+		}
+
+		/* Vessel / plan ids sit inline next to their names instead of stacking. */
+		.active-assignment-table-wrap tbody td:nth-child(2) small,
+		.active-assignment-table-wrap tbody td:nth-child(3) small {
+			display: inline;
+			margin: 0;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(4)::before,
+		.active-assignment-table-wrap tbody td:nth-child(7)::before {
+			color: var(--text-secondary);
+			font-size: 10.5px;
+			font-weight: 900;
+			letter-spacing: 0.05em;
+			text-transform: uppercase;
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(4)::before {
+			content: 'Start';
+		}
+
+		.active-assignment-table-wrap tbody td:nth-child(7)::before {
+			content: 'By';
+		}
+
+		/* Progress: track flexes left, percentage pinned right on one line. */
+		.active-assignment-table-wrap .assignment-progress {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 8px;
+			width: 100%;
+			min-width: 0;
+		}
+
+		.active-assignment-table-wrap .checkpoint-summary {
+			max-width: none;
+			gap: 6px;
+		}
+
+		.active-assignment-table-wrap tbody td.empty-cell {
+			grid-area: auto;
+			grid-column: 1 / -1;
+			justify-content: center;
+			padding: 18px;
+			text-align: center;
+		}
+	}
+
+	/* Very narrow phones. */
+	@media (max-width: 420px) {
+		& {
+			padding: 8px;
+		}
+
+		.voyage-header-card {
+			padding: 12px;
+		}
+
+		.section-heading-icon {
+			width: 34px;
+			height: 34px;
+			border-radius: 10px;
+		}
+
+		.voyage-grid {
+			gap: 10px;
+			margin-top: 10px;
+		}
+
+		.detail-summary {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.assign-plan-preview,
+		.assign-card,
+		.assign-field {
+			padding: 10px;
+		}
+
+		.list-panel tbody tr {
+			padding: 9px 10px;
+		}
+
+		.active-assignment-table-wrap tbody tr {
+			padding: 10px;
+		}
+
+		/* Keep all four checkpoint chips on one line at 320px. */
+		.active-assignment-table-wrap .checkpoint-summary {
+			gap: 4px;
+		}
+
+		.active-assignment-table-wrap .checkpoint-summary span,
+		.active-assignment-table-wrap .checkpoint-summary small {
+			min-height: 20px;
+			padding: 3px 6px;
+		}
+
+		/* Compact Plan List: tighter cells + badge so 3 columns fit at 320px. */
+		.list-panel thead th,
+		.list-panel tbody td {
+			padding: 6px;
+		}
+
+		.list-panel tbody td.actions {
+			padding-right: 0;
+		}
+
+		.list-panel .badge {
+			padding: 3px 6px;
+			font-size: 10.5px;
+		}
+
+		.list-panel tbody td.actions .action-row {
+			gap: 2px;
+			margin-right: 0;
+		}
+
+		.list-panel .icon-action {
+			width: 26px;
+			height: 26px;
+			min-height: 26px;
+		}
+
+		.route-map-card {
+			height: 260px;
+		}
+	}
+}
+
+/* Phones: popups and tooltips rendered inside the map also honour the 11px floor. */
+@media (max-width: 720px) {
+	.map-popup-heading span,
+	.map-popup-hero em,
+	.popup-info-row > span,
+	.asset-popup small,
+	.vms-zone-tooltip {
+		font-size: 11px;
 	}
 }

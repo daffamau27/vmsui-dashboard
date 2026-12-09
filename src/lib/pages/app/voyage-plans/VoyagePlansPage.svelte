@@ -5,12 +5,24 @@
 	import { browser } from '$app/environment';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import VoyagePlansHeader from './VoyagePlansHeader.svelte';
-	import { ClipboardList, ListPlus, RefreshCw, Route, UserCheck } from 'lucide-svelte';
+	import {
+		ClipboardList,
+		ListPlus,
+		Map as MapIcon,
+		RefreshCw,
+		Route,
+		UserCheck
+	} from 'lucide-svelte';
 	import './voyage-plans-page.css';
 	import CopyableCoordinate from '$lib/components/CopyableCoordinate.svelte';
 	import { getFleetAssets } from '$lib/api/fleetApi.js';
 	import { activeMenu } from '$lib/stores/appNavigation.svelte.js';
-	import { getAssetIconUrl, getAssetTypeLabel, getAssetTypeValue, normalizeAssetType } from '$lib/utils/assetIcons.js';
+	import {
+		getAssetIconUrl,
+		getAssetTypeLabel,
+		getAssetTypeValue,
+		normalizeAssetType
+	} from '$lib/utils/assetIcons.js';
 	import {
 		addMapZonesToLeafletMap,
 		isZoneAsset,
@@ -847,6 +859,12 @@
 		showPlanMapView = true;
 
 		tick().then(initializePlanViewMap);
+	}
+
+	async function openPlanMapViewFromList(planId) {
+		await openPlan(planId);
+		if (!selectedPlan) return;
+		openPlanMapView(selectedPlan);
 	}
 
 	function closePlanMapView() {
@@ -2372,7 +2390,8 @@
 		refreshRouteMap();
 	}
 
-	function toggleVessel(id) {		const value = Number(id);
+	function toggleVessel(id) {
+		const value = Number(id);
 		if (form.allowedVesselIds.includes(value)) {
 			form.allowedVesselIds = form.allowedVesselIds.filter((item) => item !== value);
 		} else {
@@ -3017,6 +3036,15 @@
 									<td>{(plan.allowedVesselIds || []).length} vessel</td>
 									<td class="actions right" on:click|stopPropagation>
 										<div class="action-row">
+											<button
+												class="icon-action plan-map-action"
+												type="button"
+												title="View on map"
+												aria-label="View on map"
+												on:click={() => openPlanMapViewFromList(plan.id)}
+											>
+												<MapIcon size={14} strokeWidth={2.4} aria-hidden="true" />
+											</button>
 											{#if canManage}
 												{#if planIsInUse}
 													<span class="plan-lock-pill" title={planUsageLabel}>In use</span>
@@ -3317,9 +3345,7 @@
 										<option value="Ballast">Ballast</option>
 									</select>
 									<small class="field-note">
-										Choose Laden, Ballast, or None for a {String(
-											selectedAssignVessel?.type || ''
-										)
+										Choose Laden, Ballast, or None for a {String(selectedAssignVessel?.type || '')
 											.trim()
 											.toLowerCase()
 											.startsWith('ahts')
@@ -4047,7 +4073,11 @@
 							{/if}
 						</div>
 
-						<div class="route-map-legend" class:legend-open={showRouteMapLegend} aria-label="Route editor map legend">
+						<div
+							class="route-map-legend"
+							class:legend-open={showRouteMapLegend}
+							aria-label="Route editor map legend"
+						>
 							<button
 								type="button"
 								class="legend-header-toggle"

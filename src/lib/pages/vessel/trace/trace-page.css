@@ -2291,8 +2291,178 @@
 			gap: 12px;
 		}
 
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.trace-header-card p {
+			display: none;
+		}
+
 		.trace-header-card h1 {
-			font-size: 20px;
+			font-size: 18px;
+		}
+
+		/* Unified mobile type scale (matches the other vessel pages). */
+		.page-kicker,
+		.section-kicker {
+			font-size: 9px;
+		}
+
+		.filter-controls label span {
+			font-size: 9px;
+		}
+
+		.timezone-auto-pill {
+			font-size: 8px;
+		}
+
+		.filter-controls input,
+		.filter-controls select,
+		.filter-controls button {
+			font-size: 10px;
+		}
+
+		.time-preset-row > span,
+		.time-preset-list button {
+			font-size: 9px;
+		}
+
+		.status-box {
+			font-size: 10px;
+		}
+
+		.card-title {
+			font-size: 12px;
+		}
+
+		.card-subtitle {
+			font-size: 9px;
+		}
+
+		.cctv-camera-info strong {
+			font-size: 11px;
+		}
+
+		.cctv-camera-info span {
+			font-size: 10px;
+		}
+
+		.cctv-camera-info small {
+			font-size: 9px;
+		}
+
+		.camera-name {
+			font-size: 13px;
+		}
+
+		.camera-status {
+			font-size: 9px;
+		}
+
+		.cctv-mini span {
+			font-size: 10px;
+		}
+
+		.cctv-mini small {
+			font-size: 8px;
+		}
+
+		.play-button,
+		.step-btn {
+			font-size: 10px;
+		}
+
+		.speed-btn {
+			font-size: 9px;
+		}
+
+		.timeline-time,
+		.timeline-time strong {
+			font-size: 9px;
+		}
+
+		.timeline-hover-tooltip {
+			font-size: 10px;
+		}
+
+		.timeline-camera-filter summary strong {
+			font-size: 9px;
+		}
+
+		.timeline-camera-filter-options {
+			width: 100%;
+		}
+
+		.timeline-camera-option {
+			font-size: 10px;
+		}
+
+		.timeline-mark-popup-header strong {
+			font-size: 10px;
+		}
+
+		.timeline-mark-popup-header small {
+			font-size: 9px;
+		}
+
+		.timeline-mark-copy strong {
+			font-size: 10px;
+		}
+
+		.timeline-mark-copy small {
+			font-size: 9px;
+		}
+
+		.info-card span:not(.info-card-icon) {
+			font-size: 9px;
+		}
+
+		.info-card strong {
+			font-size: 12px;
+		}
+
+		.rpm-header span {
+			font-size: 10px;
+		}
+
+		.rpm-header strong {
+			font-size: 9px;
+		}
+
+		.rpm-card span {
+			font-size: 8px;
+		}
+
+		.rpm-card strong {
+			font-size: 11px;
+		}
+
+		.rpm-empty {
+			font-size: 10px;
+		}
+
+		.motion-video-header h2 {
+			font-size: 16px;
+		}
+
+		.motion-video-header p,
+		.motion-video-error span {
+			font-size: 11px;
+		}
+
+		.motion-video-meta span {
+			font-size: 8px;
+		}
+
+		.motion-video-meta strong {
+			font-size: 10px;
+		}
+
+		.raw-box summary,
+		.raw-box pre {
+			font-size: 10px;
+		}
+
+		.trace-floating-control {
+			font-size: 10px;
 		}
 
 		.trace-header-copy,

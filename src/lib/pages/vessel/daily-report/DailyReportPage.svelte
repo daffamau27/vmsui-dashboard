@@ -3986,7 +3986,6 @@
 					{canViewFuelFod}
 					{hasFodUsage}
 					{hasFodSingleOnly}
-					{fodSingleValue}
 					{fodPortValue}
 					{fodStbdValue}
 					{fodTotalValue}

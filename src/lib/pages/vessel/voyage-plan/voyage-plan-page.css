@@ -1233,9 +1233,95 @@ body {
 		}
 	}
 
+	/* Mobile-only 3x2 carousel for the voyage plan summary. */
+	.voyage-summary-carousel,
+	.voyage-carousel-controls {
+		display: none;
+	}
+
 	@media (max-width: 720px) {
 		& {
 			padding: 12px;
+		}
+
+		/* Unified mobile type scale (matches Daily, Monthly & Periodical). */
+		.voyage-header-card h1 {
+			font-size: 18px;
+		}
+
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.voyage-header-card p {
+			display: none;
+		}
+
+		.page-kicker,
+		.section-kicker,
+		.legend-title {
+			font-size: 9px;
+		}
+
+		.section-header h2 {
+			font-size: 14px;
+		}
+
+		.section-header > strong,
+		.checkpoint-status {
+			font-size: 10px;
+		}
+
+		.header-meta span:not(.section-heading-icon, .summary-card-icon),
+		.summary-card span:not(.section-heading-icon, .summary-card-icon),
+		.detail-list span,
+		label span,
+		.map-meta-line span {
+			font-size: 9px;
+		}
+
+		.header-meta strong {
+			font-size: 13px;
+		}
+
+		select,
+		input {
+			font-size: 11px;
+		}
+
+		button {
+			font-size: 10px;
+		}
+
+		.status-box,
+		.action-note,
+		.empty-box {
+			font-size: 10px;
+		}
+
+		.muted-action,
+		.legend-item {
+			font-size: 10px;
+		}
+
+		.pagination-bar {
+			font-size: 10px;
+		}
+
+		/* Assignment detail reads as a compact two-column list on phones. */
+		.detail-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
+		}
+
+		.detail-list div {
+			padding: 8px;
+			border-radius: 8px;
+		}
+
+		.detail-list div:hover {
+			transform: none;
+		}
+
+		.detail-list > div:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
 		}
 
 		.voyage-header-card,
@@ -1252,9 +1338,125 @@ body {
 			text-align: left;
 		}
 
+		/* The desktop row gives way to the compact carousel. */
 		.summary-grid {
-			grid-template-columns: 1fr;
+			display: none;
+		}
+
+		.voyage-summary-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			margin-top: 14px;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.voyage-summary-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.voyage-summary-page {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-rows: auto;
+			align-content: start;
+			gap: 6px;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 2px 8px 8px;
+		}
+
+		.voyage-summary-page .summary-card {
+			grid-column: auto;
+			min-width: 0;
+			min-height: 64px;
+			padding: 8px;
+			gap: 3px;
+		}
+
+		.voyage-summary-page .summary-card:hover {
+			transform: none;
+		}
+
+		.voyage-summary-page .summary-card-head {
+			gap: 5px;
+		}
+
+		.voyage-summary-page .summary-card-icon {
+			width: 18px;
+			height: 18px;
+			border-radius: 6px;
+		}
+
+		.voyage-summary-page .summary-card-icon svg {
+			width: 11px;
+			height: 11px;
+		}
+
+		.voyage-summary-page .summary-card span:not(.section-heading-icon, .summary-card-icon) {
+			font-size: 9px;
+			line-height: 1.2;
+			letter-spacing: 0.03em;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.voyage-summary-page .summary-card strong {
+			margin-top: 2px;
+			font-size: 12px;
+			line-height: 1.15;
+			white-space: normal;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.voyage-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
 			gap: 10px;
+			padding: 6px 0 0;
+		}
+
+		.voyage-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			line-height: 1;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+		}
+
+		.voyage-carousel-controls button:disabled {
+			opacity: 0.4;
+		}
+
+		.voyage-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 10px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
 		}
 
 		.route-map,

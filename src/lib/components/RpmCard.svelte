@@ -236,4 +236,81 @@
 		color: var(--text-secondary);
 		font-size: 10px;
 	}
+
+	@media (max-width: 760px) {
+		.rpm-card {
+			min-height: 140px;
+			padding: 6px 8px 8px;
+			border-radius: 8px;
+		}
+
+		.rpm-card:hover {
+			transform: none;
+			box-shadow: none;
+		}
+
+		.rpm-header {
+			grid-template-columns: 1fr 10px;
+		}
+
+		.rpm-title-wrap {
+			padding-left: 10px;
+		}
+
+		.rpm-title {
+			font-size: 11px;
+			white-space: normal;
+			overflow: hidden;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow-wrap: anywhere;
+		}
+
+		.rpm-date {
+			margin-top: 3px;
+			font-size: 9px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.online-dot,
+		.offline-dot {
+			width: 8px;
+			height: 8px;
+			box-shadow: none;
+		}
+
+		.rpm-value {
+			margin-top: 6px;
+			font-size: 17px;
+		}
+
+		.gauge-wrap {
+			margin-top: -2px;
+		}
+
+		.gauge-svg {
+			width: 108px;
+			height: 67px;
+		}
+
+		.rpm-stats {
+			gap: 4px;
+			margin-top: 0;
+			padding-top: 5px;
+		}
+
+		.stat-item span {
+			font-size: 10px;
+		}
+
+		.stat-item strong {
+			font-size: 11px;
+		}
+
+		.no-data {
+			min-height: 90px;
+		}
+	}
 </style>

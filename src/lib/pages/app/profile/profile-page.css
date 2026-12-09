@@ -1009,6 +1009,66 @@
 	.profile-page {
 		padding: 8px;
 
+		/* Match the mobile type scale used in Daily and Monthly Report. */
+		.profile-hero h1 {
+			font-size: 18px;
+		}
+
+		.panel-header h2,
+		.hire-history-header h2,
+		.loading-card h2 {
+			font-size: 14px;
+			line-height: 1.3;
+		}
+
+		.page-kicker,
+		.section-kicker,
+		.hero-badges span,
+		.form-grid label span,
+		.access-row small,
+		.hire-history-duration em {
+			font-size: 9px;
+		}
+
+		.profile-hero p,
+		.panel-header p,
+		.summary-card p,
+		.access-row p,
+		.empty-state,
+		.hire-history-header p,
+		.hire-history-state,
+		.hire-history-event small,
+		.hire-history-event p,
+		.loading-card p {
+			font-size: 10px;
+			line-height: 1.4;
+		}
+
+		.refresh-button,
+		.primary-button,
+		.secondary-button,
+		.telegram-bot-button,
+		.hire-history-button,
+		.count-pill,
+		.hire-history-duration,
+		.hire-history-pagination span {
+			font-size: 10px;
+		}
+
+		.form-grid input,
+		.access-row strong,
+		.profile-toast-copy strong {
+			font-size: 11px;
+		}
+
+		.hire-history-item-head strong {
+			font-size: 12px;
+		}
+
+		.profile-toast-copy span {
+			font-size: 10px;
+		}
+
 		.profile-hero {
 			flex-direction: column;
 			align-items: flex-start;
@@ -1056,8 +1116,8 @@
 
 		.summary-card strong {
 			margin-top: 6px;
-			font-size: 18px;
-			line-height: 1.1;
+			font-size: 12px;
+			line-height: 1.3;
 		}
 
 		.form-actions {
@@ -1074,6 +1134,40 @@
 
 		.hire-history-pagination {
 			flex-wrap: wrap;
+		}
+
+		/* Scope embedded Audit Log typography to Profile only. */
+		.profile-audit-section .audit-page {
+			.section-header h2,
+			.detail-header h2 {
+				font-size: 14px;
+				line-height: 1.3;
+			}
+
+			.audit-filter-card label span,
+			.detail-grid span,
+			.user-cell span,
+			.action-pill {
+				font-size: 9px;
+			}
+
+			.audit-filter-card input,
+			.audit-filter-card select,
+			table,
+			td,
+			.user-cell strong {
+				font-size: 11px;
+			}
+
+			.primary-btn,
+			.secondary-btn,
+			.small-btn,
+			.section-header > strong,
+			.pagination-bar span,
+			.status-box,
+			.empty-box {
+				font-size: 10px;
+			}
 		}
 	}
 }

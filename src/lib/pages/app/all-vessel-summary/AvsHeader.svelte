@@ -1,15 +1,8 @@
 <script>
-	import { Download, RefreshCw, Ship } from 'lucide-svelte';
+	import { RefreshCw, Ship } from 'lucide-svelte';
 	import './avs-page.css';
 
-	let {
-		devicesLoading = false,
-		loading = false,
-		selectedDevicesCount = 0,
-		canAccess = true,
-		onReload,
-		onLoad
-	} = $props();
+	let { devicesLoading = false, loading = false, canAccess = true, onReload } = $props();
 </script>
 
 <section class="avs-header-card">
@@ -36,16 +29,6 @@
 		>
 			<RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
 			<span>{devicesLoading ? 'Loading...' : 'Reload Vessels'}</span>
-		</button>
-
-		<button
-			type="button"
-			class="primary-btn"
-			onclick={() => onLoad?.()}
-			disabled={loading || !selectedDevicesCount || !canAccess}
-		>
-			<Download size={14} strokeWidth={2.4} aria-hidden="true" />
-			<span>{loading ? 'Loading Summary...' : 'Load Summary'}</span>
 		</button>
 	</div>
 </section>

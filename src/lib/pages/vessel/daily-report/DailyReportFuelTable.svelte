@@ -7,7 +7,6 @@
 		canViewFuelFod = false,
 		hasFodUsage = false,
 		hasFodSingleOnly = false,
-		fodSingleValue = null,
 		fodPortValue = null,
 		fodStbdValue = null,
 		fodTotalValue = 0,
@@ -67,16 +66,6 @@
 	{#if canViewFuelFod && hasFodUsage}
 		<div class="fod-usage-summary" class:single-fod-layout={hasFodSingleOnly}>
 			{#if hasFodSingleOnly}
-				<article>
-					<div class="fod-head">
-						<span class="fod-icon" aria-hidden="true">
-							<Droplet size={13} strokeWidth={2.2} />
-						</span>
-						<span>FOD Single</span>
-					</div>
-					<strong>{formatLiter(fodSingleValue)}</strong>
-				</article>
-
 				<article class="fod-total-card">
 					<div class="fod-head">
 						<span class="fod-icon" aria-hidden="true">

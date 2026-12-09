@@ -1162,6 +1162,7 @@ p {
 		gap: 14px;
 		margin-top: 14px;
 		align-items: stretch;
+		background: #0a0e1a !important;
 	}
 
 	.vessel-panel,
@@ -1202,11 +1203,7 @@ p {
 
 	.compact-info-card.highlight {
 		border-color: rgba(59, 130, 246, 0.42);
-		background: linear-gradient(
-			135deg,
-			var(--color-accent-muted),
-			var(--color-surface) 55%
-		);
+		background: linear-gradient(135deg, var(--color-accent-muted), var(--color-surface) 55%);
 	}
 
 	.compact-info-head {
@@ -1380,11 +1377,7 @@ p {
 
 	.environment-grid article.is-today {
 		border-color: rgba(59, 130, 246, 0.42);
-		background: linear-gradient(
-			135deg,
-			var(--color-accent-muted),
-			var(--color-surface) 55%
-		);
+		background: linear-gradient(135deg, var(--color-accent-muted), var(--color-surface) 55%);
 	}
 
 	.environment-day-top {
@@ -1711,24 +1704,486 @@ p {
 		}
 	}
 
-	@media (max-width: 780px) {
+	/* Mobile-only 3x2 carousel for vessel status info cards. */
+	.vessel-info-carousel,
+	.vessel-info-carousel-controls {
+		display: none;
+	}
+
+	@media (max-width: 760px) {
 		& {
 			padding: 10px;
 		}
 
-		.dashboard-header-card,
-		.section-header {
+		.dashboard-header-card {
 			flex-direction: column;
 			align-items: flex-start;
 		}
 
-		.vessel-info-grid,
-		.rpm-grid,
-		.summary-grid,
-		.environment-grid,
-		.fuel-cols,
+		/* Keep the mobile header compact: drop the descriptive paragraph. */
+		.dashboard-header-card p {
+			display: none;
+		}
+
+		/* Section badge (strong) sits at the top-right on mobile. */
+		.section-header {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: start;
+			gap: 6px;
+		}
+
+		.section-header .section-heading {
+			grid-column: 1;
+			grid-row: 1;
+			min-width: 0;
+		}
+
+		.section-header > strong {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: end;
+			align-self: start;
+		}
+
+		/* Unified mobile type scale: kicker/label 9px, value 12px, section title 14px. */
+		.dashboard-header-card h1 {
+			font-size: 18px;
+		}
+
+		.section-header .section-kicker {
+			font-size: 9px;
+		}
+
+		.section-header h2 {
+			font-size: 14px;
+		}
+
+		.section-header > strong {
+			font-size: 10px;
+		}
+
+		.vessel-info-grid {
+			display: none;
+		}
+
+		.vessel-info-carousel {
+			display: flex;
+			flex-wrap: nowrap;
+			gap: 0;
+			overflow-x: auto;
+			overflow-y: hidden;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		.vessel-info-carousel::-webkit-scrollbar {
+			display: none;
+		}
+
+		.vessel-info-page {
+			flex: 0 0 100%;
+			width: 100%;
+			max-width: 100%;
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-rows: auto;
+			align-content: start;
+			gap: 6px;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding: 10px 8px 8px;
+		}
+
+		.vessel-info-page .compact-info-card {
+			min-width: 0;
+			min-height: 60px;
+			padding: 8px;
+			gap: 2px;
+			border-radius: 8px;
+		}
+
+		.vessel-info-page .compact-info-card:hover {
+			transform: none;
+		}
+
+		.vessel-info-page .compact-info-head {
+			gap: 5px;
+		}
+
+		.vessel-info-page .compact-info-icon {
+			width: 18px;
+			height: 18px;
+			border-radius: 6px;
+		}
+
+		.vessel-info-page .compact-info-icon svg {
+			width: 11px;
+			height: 11px;
+		}
+
+		.vessel-info-page .info-label {
+			font-size: 9px;
+			line-height: 1.2;
+			letter-spacing: 0.03em;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.vessel-info-page .compact-info-card strong {
+			margin-top: 2px;
+			font-size: 12px;
+			line-height: 1.2;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.vessel-info-page .compact-info-card.highlight strong {
+			font-size: 13px;
+		}
+
+		/* Coordinates must stay fully readable: shrink the copy affordance instead. */
+		.vessel-info-page .copyable-coordinate {
+			gap: 2px;
+		}
+
+		.vessel-info-page .copyable-coordinate-button {
+			flex: 0 0 14px;
+			width: 14px;
+			height: 14px;
+			min-width: 14px;
+			min-height: 14px;
+			padding: 0;
+			border-radius: 5px;
+		}
+
+		.vessel-info-page .copyable-coordinate-button svg {
+			width: 10px;
+			height: 10px;
+		}
+
+		.vessel-info-carousel-controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			padding: 0 0 8px;
+		}
+
+		.vessel-info-carousel-controls button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 30px;
+			padding: 0;
+			border-radius: 8px;
+			border: 1px solid var(--color-border);
+			background: var(--color-surface);
+			color: var(--text-primary);
+		}
+
+		.vessel-info-carousel-controls span {
+			min-width: 44px;
+			text-align: center;
+			color: var(--text-secondary);
+			font-size: 11px;
+			font-weight: 800;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.rpm-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
+			padding: 10px;
+		}
+
+		.summary-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 8px;
+		}
+
+		.environment-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 6px;
+			padding: 10px;
+		}
+
+		.environment-grid article {
+			min-width: 0;
+			min-height: 104px;
+			padding: 7px;
+			gap: 6px;
+			border-radius: 8px;
+		}
+
+		.environment-grid article:hover {
+			transform: none;
+			box-shadow: none;
+		}
+
+		.environment-day-top {
+			gap: 3px;
+			flex-wrap: wrap;
+		}
+
+		.environment-day-name {
+			min-width: 0;
+			font-size: 9px;
+			letter-spacing: 0.02em;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.environment-today-badge {
+			padding: 1px 4px;
+			font-size: 8px;
+			letter-spacing: 0.03em;
+		}
+
+		.environment-day-body {
+			gap: 5px;
+		}
+
+		.environment-day-icon {
+			width: 22px;
+			height: 22px;
+			border-radius: 6px;
+		}
+
+		.environment-day-icon svg {
+			width: 13px;
+			height: 13px;
+		}
+
+		.environment-day-meta {
+			min-width: 0;
+			flex: 1;
+		}
+
+		.environment-day-meta small,
+		.environment-current-meta small {
+			font-size: 8px;
+			letter-spacing: 0.02em;
+		}
+
+		.environment-day-meta strong {
+			margin-top: 2px;
+			font-size: 12px;
+			overflow-wrap: anywhere;
+		}
+
+		.environment-day-meta em {
+			margin-top: 2px;
+			font-size: 9px;
+		}
+
+		.environment-current {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: 2px 4px;
+			padding: 5px 6px;
+			border-radius: 7px;
+		}
+
+		.environment-current-icon {
+			grid-row: span 2;
+			width: 16px;
+			height: 16px;
+			border-radius: 5px;
+		}
+
+		.environment-current-icon svg {
+			width: 9px;
+			height: 9px;
+		}
+
+		.environment-current-meta {
+			flex: none;
+		}
+
+		.environment-current-meta small {
+			display: none;
+		}
+
+		.environment-current-meta strong {
+			margin-top: 0;
+			font-size: 11px;
+			line-height: 1.15;
+			white-space: nowrap;
+		}
+
+		.environment-current-direction {
+			justify-self: start;
+			gap: 2px;
+			padding: 1px 4px;
+			font-size: 9px;
+		}
+
+		.environment-current-arrow svg {
+			width: 8px;
+			height: 8px;
+		}
+
+		.fuel-summary {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
+		}
+
+		/* Equalising headers keeps both cards' bodies on the same baseline. */
+		.fuel-summary .section-header {
+			min-height: 92px;
+			padding: 8px;
+			gap: 6px;
+			align-items: flex-start;
+			justify-content: flex-start;
+		}
+
+		.fuel-summary .section-heading {
+			gap: 6px;
+			align-items: flex-start;
+		}
+
+		.fuel-summary .section-heading > div {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.fuel-summary .section-heading-icon {
+			width: 24px;
+			height: 24px;
+			border-radius: 7px;
+		}
+
+		.fuel-summary .section-heading-icon svg {
+			width: 14px;
+			height: 14px;
+		}
+
+		.fuel-summary .section-kicker {
+			padding: 2px 5px;
+			font-size: 9px;
+			letter-spacing: 0.03em;
+			white-space: nowrap;
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.fuel-summary .section-header h2 {
+			margin-top: 4px;
+			font-size: 14px;
+			line-height: 1.25;
+		}
+
+		.fuel-cols {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
+			padding: 8px;
+		}
+
+		.fuel-metric {
+			min-width: 0;
+			min-height: 56px;
+			padding: 6px 7px;
+			border-radius: 8px;
+			gap: 0;
+		}
+
+		.fuel-metric:hover {
+			transform: none;
+			box-shadow: none;
+		}
+
+		.fuel-metric-head {
+			gap: 5px;
+		}
+
+		.fuel-metric-icon {
+			width: 16px;
+			height: 16px;
+			border-radius: 5px;
+		}
+
+		.fuel-metric-icon svg {
+			width: 10px;
+			height: 10px;
+		}
+
+		.fuel-label {
+			font-size: 9px;
+			letter-spacing: 0.02em;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.fuel-value {
+			margin-top: 4px;
+			font-size: 12px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.empty-box {
+			padding: 10px;
+			font-size: 10px;
+		}
+
 		.fod-usage-summary {
 			grid-template-columns: 1fr;
+			padding: 0 10px 10px;
+			gap: 6px;
+		}
+
+		.fod-usage-summary article {
+			min-height: 44px;
+			padding: 8px;
+			border-radius: 8px;
+		}
+
+		.fod-usage-summary span {
+			font-size: 9px;
+		}
+
+		.fod-usage-summary strong {
+			margin-top: 3px;
+			font-size: 14px;
+		}
+
+		.rob-card {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+		}
+
+		.rob-content {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-start;
+			padding: 10px;
+		}
+
+		.rob-content span {
+			font-size: 9px;
+			line-height: 1.2;
+		}
+
+		.rob-value {
+			margin-top: 6px;
+			font-size: 20px;
 		}
 
 		.cctv-box {
@@ -1749,7 +2204,7 @@ p {
 		}
 
 		.cctv-thumb-box .cctv-name {
-			font-size: 11px;
+			font-size: 12px;
 		}
 
 		.cctv-main-box.has-snapshot .cctv-content {
@@ -1765,7 +2220,47 @@ p {
 		}
 
 		.summary-card {
-			min-height: 88px;
+			min-width: 0;
+			min-height: 64px;
+			padding: 8px;
+			gap: 2px;
+		}
+
+		.summary-card:hover {
+			transform: none;
+			box-shadow: none;
+		}
+
+		.summary-card-head {
+			gap: 5px;
+		}
+
+		.summary-card-icon {
+			width: 16px;
+			height: 16px;
+			border-radius: 5px;
+		}
+
+		.summary-card-icon svg {
+			width: 10px;
+			height: 10px;
+		}
+
+		.summary-card span {
+			min-width: 0;
+			font-size: 9px;
+			line-height: 1.15;
+			letter-spacing: 0.02em;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+		}
+
+		.summary-card strong {
+			font-size: 15px;
+			overflow-wrap: anywhere;
 		}
 	}
 }

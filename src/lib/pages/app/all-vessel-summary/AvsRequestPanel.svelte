@@ -1,11 +1,19 @@
 <script>
+	import { onMount, tick, untrack } from 'svelte';
 	import { fourDigitDateYear } from '$lib/actions/fourDigitDateYear.js';
 	import { TIMEZONE_MODE_OPTIONS, TIMEZONE_OFFSET_OPTIONS } from '$lib/utils/timezoneOptions.js';
-	import { ArrowLeftRight, CalendarClock } from 'lucide-svelte';
+	import {
+		ArrowLeftRight,
+		CalendarClock,
+		ChevronLeft,
+		ChevronRight,
+		Download
+	} from 'lucide-svelte';
 	import './avs-page.css';
 
 	let {
 		presets = [],
+		loading = false,
 		activeDefaultPresetId = 'custom',
 		activeDefaultPresetLabel = 'Custom',
 		defaultStartDate = $bindable(''),
@@ -24,8 +32,81 @@
 		onApplyRange,
 		onApplyTimezone,
 		onSetVesselRange,
-		onSetVesselTimezone
+		onSetVesselTimezone,
+		onRequestLoad,
+		// Inside the mobile drawer the sticky footer owns the Load action,
+		// so the in-panel bar can be hidden to avoid a duplicate button.
+		hideLoadBar = false
 	} = $props();
+
+	// Mobile-only carousel: one vessel request card per slide.
+	let isMobile = $state(false);
+	let carousel = $state(null);
+	let currentPage = $state(0);
+
+	const pageCount = $derived(Math.max(1, selectedDevices?.length ?? 0));
+
+	function scrollToPage(index, behavior = 'smooth') {
+		if (!carousel || !isMobile) return;
+		const next = Math.max(0, Math.min(index, pageCount - 1));
+		const slides = carousel.children;
+		if (!slides[next]) return;
+		carousel.scrollTo({
+			left: slides[next].offsetLeft - slides[0].offsetLeft,
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior
+		});
+	}
+
+	function handleCarouselScroll() {
+		if (!carousel || !isMobile) return;
+		const slides = carousel.children;
+		const step = slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : 0;
+		currentPage = step
+			? Math.max(0, Math.min(pageCount - 1, Math.round(carousel.scrollLeft / step)))
+			: 0;
+	}
+
+	onMount(() => {
+		const media = window.matchMedia('(max-width: 760px)');
+		const updateMobile = () => (isMobile = media.matches);
+		updateMobile();
+		media.addEventListener('change', updateMobile);
+		return () => {
+			media.removeEventListener('change', updateMobile);
+		};
+	});
+
+	// Keep the current slide when vessels change; realign only on count/viewport change.
+	$effect(() => {
+		const element = carousel;
+		const count = pageCount;
+		const mobile = isMobile;
+		let cancelled = false;
+		untrack(() => {
+			currentPage = Math.max(0, Math.min(currentPage, count - 1));
+			if (element) {
+				tick().then(() => {
+					if (cancelled) return;
+					if (mobile) scrollToPage(currentPage, 'instant');
+					else element.scrollLeft = 0;
+				});
+			}
+		});
+		return () => (cancelled = true);
+	});
+
+	$effect(() => {
+		if (!carousel || !isMobile) return;
+		let width = carousel.clientWidth;
+		const observer = new ResizeObserver(() => {
+			if (carousel && carousel.clientWidth !== width) {
+				width = carousel.clientWidth;
+				scrollToPage(currentPage, 'instant');
+			}
+		});
+		observer.observe(carousel);
+		return () => observer.disconnect();
+	});
 </script>
 
 <section class="table-section summary-request-section">
@@ -83,7 +164,7 @@
 					/>
 				</label>
 
-				<label class="request-field">
+				<label class="request-field" class:wide={defaultTimezoneMode === 'auto'}>
 					<span class="field-label-row">
 						Default UTC Mode
 						{#if defaultTimezoneMode === 'auto'}
@@ -181,91 +262,151 @@
 			</div>
 
 			{#if selectedDevices.length}
-				<div class="vessel-request-list">
-					{#each selectedDevices as device (device.id)}
+				<div
+					class="vessel-request-list"
+					bind:this={carousel}
+					onscroll={handleCarouselScroll}
+					role="region"
+					aria-roledescription={isMobile ? 'carousel' : undefined}
+					aria-label="Vessel request settings"
+				>
+					{#each selectedDevices as device, index (device.id)}
 						{@const vesselRange = getVesselRange?.(device.id)}
 						{@const vesselTimezone = getVesselTimezone?.(device.id)}
-						<article class="vessel-request-card">
-							<div class="vessel-request-title">
-								<div class="vessel-avatar">
-									{device.name?.slice(0, 1).toUpperCase() || 'V'}
-								</div>
+						<div
+							class="vessel-request-slide"
+							role={isMobile ? 'group' : undefined}
+							aria-roledescription={isMobile ? 'slide' : undefined}
+							aria-label={isMobile ? `Vessel request ${index + 1} of ${pageCount}` : undefined}
+							inert={isMobile && currentPage !== index}
+						>
+							<article class="vessel-request-card">
+								<div class="vessel-request-title">
+									<div class="vessel-avatar">
+										{device.name?.slice(0, 1).toUpperCase() || 'V'}
+									</div>
 
-								<div class="vessel-request-name">
-									<strong>{device.name}</strong>
-								</div>
+									<div class="vessel-request-name">
+										<strong>{device.name}</strong>
+									</div>
 
-								<span class="vessel-utc-pill">
-									{vesselTimezone?.mode === 'auto'
-										? `Auto • ${getDeviceAutoTimezoneLabel?.(device)}`
-										: vesselTimezone?.offset}
-								</span>
-							</div>
-
-							<div class="vessel-request-fields">
-								<label class="request-field">
-									<span>Start</span>
-									<input
-										type="datetime-local"
-										use:fourDigitDateYear
-										value={vesselRange?.start}
-										onchange={(event) =>
-											onSetVesselRange?.(device.id, 'start', event.currentTarget.value)}
-									/>
-								</label>
-
-								<label class="request-field">
-									<span>End</span>
-									<input
-										type="datetime-local"
-										use:fourDigitDateYear
-										value={vesselRange?.end}
-										onchange={(event) =>
-											onSetVesselRange?.(device.id, 'end', event.currentTarget.value)}
-									/>
-								</label>
-
-								<label class="request-field">
-									<span class="field-label-row">
-										UTC Mode
-										{#if vesselTimezone?.mode === 'auto'}
-											<small class="timezone-auto-pill">
-												Auto • {getDeviceAutoTimezoneLabel?.(device)}
-											</small>
-										{/if}
+									<span class="vessel-utc-pill">
+										{vesselTimezone?.mode === 'auto'
+											? `Auto • ${getDeviceAutoTimezoneLabel?.(device)}`
+											: vesselTimezone?.offset}
 									</span>
-									<select
-										value={vesselTimezone?.mode}
-										onchange={(event) =>
-											onSetVesselTimezone?.(device.id, 'mode', event.currentTarget.value)}
-									>
-										{#each TIMEZONE_MODE_OPTIONS as option (option.value)}
-											<option value={option.value}>{option.label}</option>
-										{/each}
-									</select>
-								</label>
+								</div>
 
-								{#if vesselTimezone?.mode === 'manual'}
+								<div class="vessel-request-fields">
 									<label class="request-field">
-										<span>UTC</span>
-										<select
-											value={vesselTimezone?.offset}
+										<span>Start</span>
+										<input
+											type="datetime-local"
+											use:fourDigitDateYear
+											value={vesselRange?.start}
 											onchange={(event) =>
-												onSetVesselTimezone?.(device.id, 'offset', event.currentTarget.value)}
+												onSetVesselRange?.(device.id, 'start', event.currentTarget.value)}
+										/>
+									</label>
+
+									<label class="request-field">
+										<span>End</span>
+										<input
+											type="datetime-local"
+											use:fourDigitDateYear
+											value={vesselRange?.end}
+											onchange={(event) =>
+												onSetVesselRange?.(device.id, 'end', event.currentTarget.value)}
+										/>
+									</label>
+
+									<label class="request-field" class:wide={vesselTimezone?.mode === 'auto'}>
+										<span class="field-label-row">
+											UTC Mode
+											{#if vesselTimezone?.mode === 'auto'}
+												<small class="timezone-auto-pill">
+													Auto • {getDeviceAutoTimezoneLabel?.(device)}
+												</small>
+											{/if}
+										</span>
+										<select
+											value={vesselTimezone?.mode}
+											onchange={(event) =>
+												onSetVesselTimezone?.(device.id, 'mode', event.currentTarget.value)}
 										>
-											{#each TIMEZONE_OFFSET_OPTIONS as option (option.value)}
+											{#each TIMEZONE_MODE_OPTIONS as option (option.value)}
 												<option value={option.value}>{option.label}</option>
 											{/each}
 										</select>
 									</label>
-								{/if}
-							</div>
-						</article>
+
+									{#if vesselTimezone?.mode === 'manual'}
+										<label class="request-field">
+											<span>UTC</span>
+											<select
+												value={vesselTimezone?.offset}
+												onchange={(event) =>
+													onSetVesselTimezone?.(device.id, 'offset', event.currentTarget.value)}
+											>
+												{#each TIMEZONE_OFFSET_OPTIONS as option (option.value)}
+													<option value={option.value}>{option.label}</option>
+												{/each}
+											</select>
+										</label>
+									{/if}
+								</div>
+							</article>
+						</div>
 					{/each}
 				</div>
+
+				{#if pageCount > 1}
+					<nav class="vessel-request-carousel-controls" aria-label="Vessel request pages">
+						<button
+							type="button"
+							aria-label="Previous vessel"
+							disabled={currentPage === 0}
+							onclick={() => scrollToPage(currentPage - 1)}
+						>
+							<ChevronLeft size={16} aria-hidden="true" />
+						</button>
+						<span aria-live="polite" aria-atomic="true">{currentPage + 1} / {pageCount}</span>
+						<button
+							type="button"
+							aria-label="Next vessel"
+							disabled={currentPage >= pageCount - 1}
+							onclick={() => scrollToPage(currentPage + 1)}
+						>
+							<ChevronRight size={16} aria-hidden="true" />
+						</button>
+					</nav>
+				{/if}
 			{:else}
 				<div class="empty-box">Select a vessel first.</div>
 			{/if}
 		</div>
+
+		{#if !hideLoadBar}
+			<div class="request-load-bar">
+				<div class="request-load-copy">
+					<strong>Ready to load?</strong>
+					<span>
+						{selectedDevicesCount
+							? `${selectedDevicesCount} vessel${selectedDevicesCount > 1 ? 's' : ''} ready to summarize`
+							: 'Select a vessel first'}
+					</span>
+				</div>
+
+				<button
+					type="button"
+					class="primary-btn"
+					onclick={() => onRequestLoad?.()}
+					disabled={loading || !selectedDevicesCount}
+				>
+					<Download size={14} strokeWidth={2.4} aria-hidden="true" />
+					<span>{loading ? 'Loading Summary...' : 'Load Summary'}</span>
+				</button>
+			</div>
+		{/if}
 	</div>
 </section>
