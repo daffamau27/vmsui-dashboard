@@ -19,16 +19,4 @@
 			</p>
 		</div>
 	</div>
-
-	<div class="header-actions">
-		<button
-			type="button"
-			class="secondary-btn"
-			onclick={() => onReload?.()}
-			disabled={devicesLoading || loading || !canAccess}
-		>
-			<RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
-			<span>{devicesLoading ? 'Loading...' : 'Reload Vessels'}</span>
-		</button>
-	</div>
 </section>
