@@ -1069,7 +1069,7 @@
 		.alarm-type-dropdown-head > span,
 		.vessel-filter-info,
 		.vessel-filter-hint {
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.section-header > strong,
@@ -1079,23 +1079,24 @@
 		.secondary-btn,
 		.recording-btn,
 		.empty-box {
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.event-filter-card > label > select,
 		.event-filter-card > label > select option,
 		.vessel-search input {
-			font-size: 11px;
+			font-size: 12px;
 		}
 
 		/* Keep table data readable; wide tables remain horizontally scrollable. */
 		table,
+		th,
 		td {
-			font-size: 11px;
+			font-size: 12px;
 		}
 
 		.status-pill {
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.alarm-type-dropdown,
@@ -1134,13 +1135,13 @@
 			max-width: 132px;
 			min-width: 0;
 			padding: 8px 10px;
-			font-size: 10px;
+			font-size: 11px;
 			white-space: nowrap;
 		}
 
 		.pagination-bar span {
 			flex: none;
-			font-size: 10px;
+			font-size: 11px;
 			text-align: center;
 			white-space: nowrap;
 		}
@@ -1149,11 +1150,11 @@
 	@media (max-width: 360px) {
 		.pagination-bar .secondary-btn {
 			padding: 8px 6px;
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.pagination-bar span {
-			font-size: 10px;
+			font-size: 11px;
 		}
 	}
 </style>

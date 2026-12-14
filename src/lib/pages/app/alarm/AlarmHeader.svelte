@@ -204,12 +204,12 @@
 		}
 
 		.alarm-header-card p {
-			font-size: 10px;
+			font-size: 11px;
 			line-height: 1.4;
 		}
 
 		.page-kicker {
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.alarm-header-card {
@@ -227,7 +227,7 @@
 		.secondary-btn {
 			width: 100%;
 			min-width: 0;
-			font-size: 10px;
+			font-size: 11px;
 		}
 	}
 </style>

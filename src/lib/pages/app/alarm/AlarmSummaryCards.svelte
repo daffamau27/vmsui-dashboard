@@ -194,7 +194,7 @@
 		}
 
 		.summary-card-head span:not(.summary-card-icon) {
-			font-size: 9px;
+			font-size: 10px;
 			line-height: 1.3;
 			letter-spacing: 0;
 			text-transform: none;
@@ -202,7 +202,7 @@
 
 		.summary-card strong {
 			margin-top: 4px;
-			font-size: 12px;
+			font-size: 14px;
 			line-height: 1.2;
 			overflow-wrap: anywhere;
 		}

@@ -644,7 +644,7 @@
 		.section-header > strong {
 			flex: none;
 			padding: 4px 7px;
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.alarm-monitor-grid {
@@ -711,7 +711,7 @@
 			min-width: 44px;
 			text-align: center;
 			color: var(--text-secondary);
-			font-size: 10px;
+			font-size: 11px;
 			font-weight: 800;
 			font-variant-numeric: tabular-nums;
 		}
@@ -773,7 +773,7 @@
 
 		.alarm-vessel-top strong {
 			margin: 0;
-			font-size: 11px;
+			font-size: 12px;
 			line-height: 1.25;
 			display: -webkit-box;
 			-webkit-line-clamp: 2;
@@ -795,14 +795,14 @@
 		.status-pill {
 			min-width: 0;
 			padding: 2px 5px;
-			font-size: 9px;
+			font-size: 10px;
 			letter-spacing: 0.02em;
 		}
 
 		.new-badge {
 			position: static;
 			padding: 2px 3px;
-			font-size: 9px;
+			font-size: 10px;
 			letter-spacing: 0;
 		}
 
@@ -812,7 +812,7 @@
 
 		.alarm-vessel-body strong {
 			margin: 0;
-			font-size: 9px;
+			font-size: 11px;
 			line-height: 1.25;
 			display: -webkit-box;
 			-webkit-line-clamp: 2;
@@ -835,8 +835,12 @@
 			overflow-wrap: anywhere;
 		}
 
+		.alarm-info-popover p {
+			font-size: 11px;
+		}
+
 		.empty-box {
-			font-size: 10px;
+			font-size: 11px;
 		}
 	}
 </style>

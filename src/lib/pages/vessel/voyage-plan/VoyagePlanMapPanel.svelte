@@ -11,11 +11,17 @@
 		activeAssignment = false,
 		activeLoading = false,
 		detailLoading = false,
+		actualTripLoading = false,
+		actualTripError = '',
+		actualTripLoaded = false,
+		actualTripPointCount = 0,
+		actualTripDistanceLabel = '-',
 		active = false,
 		zones = [],
 		legendTypes = [],
 		onFit,
 		onShowActivePlan,
+		onRetryActualTrip,
 		mapContainer = $bindable(null)
 	} = $props();
 </script>
@@ -33,6 +39,16 @@
 					<div class="map-meta-line">
 						<span>{routePointCount} route points</span>
 						<span>{assetsLoading ? 'Loading assets...' : `${assetsCount} assets`}</span>
+						{#if actualTripLoading}
+							<span role="status">Loading actual trip...</span>
+						{:else if actualTripLoaded}
+							<span
+								>Actual trip: {actualTripPointCount} GPS {actualTripPointCount === 1
+									? 'point'
+									: 'points'}</span
+							>
+							<span>Actual distance: {actualTripDistanceLabel}</span>
+						{/if}
 						{#if assetsError}
 							<span class="asset-error">{assetsError}</span>
 						{/if}
@@ -51,6 +67,15 @@
 		</div>
 	</div>
 
+	{#if actualTripError}
+		<div class="actual-trip-feedback error" role="alert">
+			<span>Actual trip unavailable: {actualTripError}</span>
+			<button type="button" onclick={() => onRetryActualTrip?.()}>Retry Actual Trip</button>
+		</div>
+	{:else if actualTripLoaded && !actualTripPointCount}
+		<div class="actual-trip-feedback" role="status">No actual GPS points for this voyage.</div>
+	{/if}
+
 	<div class="map-shell">
 		{#if active}
 			<div class="route-map" bind:this={mapContainer}></div>
@@ -62,7 +87,7 @@
 			</div>
 		{/if}
 
-		{#if !routePointCount}
+		{#if !routePointCount && !actualTripPointCount && !actualTripLoading && !activeLoading && !detailLoading}
 			<div class="map-empty">
 				<strong>No route data</strong>
 				<span>Select a vessel or history item that has route points.</span>
@@ -71,6 +96,18 @@
 	</div>
 
 	<div class="route-map-legend" aria-label="Route map legend">
+		<div class="legend-group">
+			<span class="legend-title">Trip Lines</span>
+			<span class="legend-item"
+				><i class="legend-trip-line planned" aria-hidden="true"></i>Planned Route</span
+			>
+			<span class="legend-item"
+				><i class="legend-trip-line corridor" aria-hidden="true"></i>Route Boundary (1 km)</span
+			>
+			<span class="legend-item"
+				><i class="legend-trip-line actual" aria-hidden="true"></i>Actual Trip</span
+			>
+		</div>
 		<div class="legend-group">
 			<span class="legend-title">Route</span>
 			<span class="legend-item">
@@ -104,11 +141,7 @@
 				<span class="legend-title">Assets</span>
 				{#each legendTypes as assetType (assetType.key ?? assetType.label)}
 					<span class="legend-item asset-legend-item asset-type-{assetType.key ?? 'asset'}">
-						<img
-							class="legend-asset-icon"
-							src={assetType.icon}
-							alt={`${assetType.label} icon`}
-						/>
+						<img class="legend-asset-icon" src={assetType.icon} alt={`${assetType.label} icon`} />
 						{assetType.label}
 					</span>
 				{/each}

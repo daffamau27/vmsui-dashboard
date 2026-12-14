@@ -352,7 +352,7 @@
 
 	@media (max-width: 760px) {
 		.recording-dialog-kicker {
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.recording-dialog-heading h2 {
@@ -362,11 +362,19 @@
 
 		.recording-dialog-heading p,
 		.recording-state span {
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.recording-state strong {
 			font-size: 12px;
+		}
+
+		.recording-meta span {
+			font-size: 10px;
+		}
+
+		.recording-meta strong {
+			font-size: 11px;
 		}
 
 		.recording-dialog {

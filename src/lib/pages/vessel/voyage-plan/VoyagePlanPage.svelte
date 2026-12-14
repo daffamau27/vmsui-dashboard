@@ -13,9 +13,20 @@
 	import { addLeafletZoomAndScale } from '$lib/utils/leafletControls.js';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { getFleetAssets } from '$lib/api/fleetApi.js';
-	import { getAssetIconUrl, getAssetTypeLabel, getAssetTypeValue, normalizeAssetType } from '$lib/utils/assetIcons.js';
+	import {
+		getAssetIconUrl,
+		getAssetTypeLabel,
+		getAssetTypeValue,
+		normalizeAssetType
+	} from '$lib/utils/assetIcons.js';
 	import { getRouteLegDistancesNm, formatDistanceNm } from '$lib/utils/voyageRouteDistance.js';
-	import { getVesselTypeIconUrl, getVesselTypeIconScale, getVesselIconLayout } from '$lib/utils/vesselIcons.js';
+	import { getActualTripLatLngs } from '$lib/utils/voyageActualTrip.js';
+	import { buildRouteCorridor } from '$lib/utils/routeCorridor.js';
+	import {
+		getVesselTypeIconUrl,
+		getVesselTypeIconScale,
+		getVesselIconLayout
+	} from '$lib/utils/vesselIcons.js';
 	import {
 		addMapZonesToLeafletMap,
 		isZoneAsset,
@@ -31,6 +42,7 @@
 	import VoyagePlanMapPanel from './VoyagePlanMapPanel.svelte';
 	import VoyagePlanDetailPanel from './VoyagePlanDetailPanel.svelte';
 	import VoyagePlanRouteTable from './VoyagePlanRouteTable.svelte';
+	import VoyagePlanCompleteDialog from './VoyagePlanCompleteDialog.svelte';
 	import VoyagePlanHistoryTable from './VoyagePlanHistoryTable.svelte';
 	import './voyage-plan-page.css';
 
@@ -44,6 +56,8 @@
 	let historyLoading = false;
 	let detailLoading = false;
 	let voyageActionLoading = '';
+	let manualCompleteTarget = null;
+	let manualCompleteError = '';
 	let errorMessage = '';
 	let successMessage = '';
 
@@ -57,6 +71,15 @@
 	let selectedAssignment = /** @type {any} */ (null);
 	let historyItems = [];
 	let selectedHistoryId = null;
+	let selectedPlanSource = 'active';
+	let selectionRequestId = 0;
+	let activePlanRequestId = 0;
+	let disposed = false;
+	let actualTrip = null;
+	let actualTripLatLngs = [];
+	let actualTripLoading = false;
+	let actualTripError = '';
+	let actualTripController = null;
 
 	let page = 1;
 	let pageSize = 20;
@@ -71,12 +94,17 @@
 
 	let L;
 	let mapContainer = null;
-	let routeMap;
+	let routeMap = null;
 	let markerLayer;
 	let assetMarkerLayer;
 	let vesselMarkerLayer;
 	let zoneLayerGroup;
 	let routeLine;
+	/** @type {import('leaflet').Polygon | null} */
+	let routeCorridorLayer = null;
+	let actualTripLine;
+	let actualTripPointLayer;
+	let tripRenderer;
 	let mapInitializing = false;
 
 	let assets = [];
@@ -86,7 +114,10 @@
 	let vesselMapInfo = null;
 
 	$: canView = permissions.has('view_voyage_plan_vessel');
-	$: currentPlan = selectedAssignment?.voyagePlan || activeAssignment?.voyagePlan || null;
+	$: currentPlan =
+		selectedPlanSource === 'history'
+			? selectedAssignment?.voyagePlan || null
+			: selectedAssignment?.voyagePlan || activeAssignment?.voyagePlan || null;
 	$: routePoints = normalizeRoutePoints(currentPlan?.planData || []);
 	$: routeLegDistances = getRouteLegDistancesNm(routePoints);
 	$: totalDistanceNm = routeLegDistances.totalNm;
@@ -106,6 +137,17 @@
 		checkpointSummary.skipped === 0;
 	$: assignmentType = selectedAssignment?.type || '';
 
+	$: if (
+		manualCompleteTarget &&
+		!voyageActionLoading &&
+		(!active ||
+			String(manualCompleteTarget.vesselId) !== String(selectedVesselId) ||
+			String(manualCompleteTarget.assignmentId) !== String(selectedAssignment?.id))
+	) {
+		manualCompleteTarget = null;
+		manualCompleteError = '';
+	}
+
 	$: routeRows = buildRouteRows(routePoints, routeLegDistances.legs);
 	$: detailRows = buildDetailRows(selectedAssignment);
 	$: historyRows = buildHistoryRows(historyItems);
@@ -121,12 +163,16 @@
 		syncVesselFromNavbar($selectedVesselIdStore);
 	}
 
-	onMount(async () => {
+	onMount(() => {
 		if (browser) restoreSelectedVessel();
 
-		await initializePage();
+		void initializePage();
 
 		return () => {
+			disposed = true;
+			selectionRequestId += 1;
+			activePlanRequestId += 1;
+			actualTripController?.abort();
 			destroyRouteMap();
 		};
 	});
@@ -369,8 +415,7 @@
 					latitude,
 					longitude,
 					heading: Number.isFinite(heading) ? heading : 0,
-					type:
-						candidate?.type || /** @type {any} */ ($selectedVesselInfoStore)?.type || '',
+					type: candidate?.type || /** @type {any} */ ($selectedVesselInfoStore)?.type || '',
 					name:
 						candidate?.vesselName ||
 						candidate?.name ||
@@ -387,7 +432,9 @@
 	/** @param {any} vessel */
 	function getVoyageVesselIconType(vessel) {
 		const t = String(assignmentType).toLowerCase();
-		const vesselType = String(vessel?.type || '').trim().toLowerCase();
+		const vesselType = String(vessel?.type || '')
+			.trim()
+			.toLowerCase();
 		// AHTS memakai ikon laden/ballast versinya sendiri, bukan versi tugboat.
 		if (t.includes('laden')) return vesselType.startsWith('ahts') ? 'ahts-laden' : 'tugboat-laden';
 		if (t.includes('ballast')) {
@@ -716,6 +763,11 @@
 	}
 
 	function resetSelectedAssignmentState() {
+		selectionRequestId += 1;
+		activePlanRequestId += 1;
+		selectedPlanSource = 'active';
+		detailLoading = false;
+		resetActualTrip();
 		activeAssignment = null;
 		selectedAssignment = null;
 		selectedHistoryId = null;
@@ -749,10 +801,12 @@
 	async function loadVesselVoyageData(vesselId = selectedVesselId, targetPage = 1) {
 		if (!vesselId) return;
 
+		const historyId = selectedPlanSource === 'history' ? selectedHistoryId : null;
 		await Promise.all([
 			loadSelectedVesselMapInfo(vesselId),
 			loadActiveVoyagePlan(vesselId),
-			loadHistory(vesselId, targetPage)
+			loadHistory(vesselId, targetPage),
+			...(historyId ? [openHistoryDetail(historyId)] : [])
 		]);
 	}
 
@@ -784,6 +838,7 @@
 					? latestStatusResult.value?.data || latestStatusResult.value
 					: null;
 
+			if (disposed || String(vesselId) !== String(selectedVesselId)) return;
 			vesselMapInfo = {
 				...(dashboardData || {}),
 				latestStatus,
@@ -801,6 +856,7 @@
 	async function loadActiveVoyagePlan(vesselId = selectedVesselId) {
 		if (!vesselId) return;
 
+		const requestId = ++activePlanRequestId;
 		activeLoading = true;
 		clearMessages();
 
@@ -809,26 +865,42 @@
 				method: 'GET'
 			});
 
-			activeAssignment = result?.data || null;
 			if (
-				activeAssignment &&
-				(!selectedAssignment || String(selectedAssignment.id) === String(activeAssignment.id))
-			) {
+				disposed ||
+				requestId !== activePlanRequestId ||
+				String(vesselId) !== String(selectedVesselId)
+			)
+				return;
+			activeAssignment = result?.data || null;
+			if (selectedPlanSource === 'active') {
 				selectedAssignment = activeAssignment;
-				selectedHistoryId = activeAssignment.id;
+				selectedHistoryId = activeAssignment?.id || null;
+				if (activeAssignment) void loadActualTrip();
+				else resetActualTrip();
 			}
 
 			await tick();
 			await initializeOrRefreshMap(true);
 		} catch (error) {
+			if (
+				disposed ||
+				requestId !== activePlanRequestId ||
+				String(vesselId) !== String(selectedVesselId)
+			)
+				return;
 			activeAssignment = null;
+			if (selectedPlanSource === 'active') {
+				selectedAssignment = null;
+				selectedHistoryId = null;
+				resetActualTrip();
+			}
 			if (!String(error.message).toLowerCase().includes('not found')) {
 				errorMessage = error.message;
 			}
 			await tick();
 			await initializeOrRefreshMap(false);
 		} finally {
-			activeLoading = false;
+			if (requestId === activePlanRequestId) activeLoading = false;
 		}
 	}
 
@@ -858,30 +930,104 @@
 	async function openHistoryDetail(historyId) {
 		if (!selectedVesselId || !historyId) return;
 
+		const vesselId = selectedVesselId;
+		const requestId = ++selectionRequestId;
+		selectedPlanSource = 'history';
+		selectedAssignment = null;
+		resetActualTrip();
 		detailLoading = true;
 		clearMessages();
 		selectedHistoryId = historyId;
 
 		try {
-			const result = await apiFetch(
-				`/voyage-plans/vessels/${selectedVesselId}/history/${historyId}`,
-				{ method: 'GET' }
-			);
+			const result = await apiFetch(`/voyage-plans/vessels/${vesselId}/history/${historyId}`, {
+				method: 'GET'
+			});
 
+			if (
+				disposed ||
+				requestId !== selectionRequestId ||
+				String(vesselId) !== String(selectedVesselId)
+			)
+				return;
 			selectedAssignment = result?.data || null;
+			if (selectedAssignment) void loadActualTrip();
 			await tick();
 			await initializeOrRefreshMap(true);
 		} catch (error) {
+			if (
+				disposed ||
+				requestId !== selectionRequestId ||
+				String(vesselId) !== String(selectedVesselId)
+			)
+				return;
 			errorMessage = error.message;
 		} finally {
-			detailLoading = false;
+			if (requestId === selectionRequestId) detailLoading = false;
 		}
 	}
 
-	function showActivePlan() {
+	async function showActivePlan() {
+		selectionRequestId += 1;
+		selectedPlanSource = 'active';
+		detailLoading = false;
+		resetActualTrip();
 		selectedAssignment = activeAssignment;
 		selectedHistoryId = activeAssignment?.id || null;
-		initializeOrRefreshMap(true);
+		if (activeAssignment) void loadActualTrip();
+		await tick();
+		await initializeOrRefreshMap(true);
+	}
+
+	function resetActualTrip() {
+		actualTripController?.abort();
+		actualTripController = null;
+		actualTrip = null;
+		actualTripLatLngs = [];
+		actualTripLoading = false;
+		actualTripError = '';
+		actualTripLine?.setLatLngs([]);
+		actualTripPointLayer?.clearLayers();
+	}
+
+	async function loadActualTrip() {
+		resetActualTrip();
+		if (disposed || !canView || !selectedVesselId || !selectedAssignment) return;
+		const vesselId = selectedVesselId;
+		const assignmentId = selectedAssignment.id;
+		const source = selectedPlanSource;
+		const controller = new AbortController();
+		actualTripController = controller;
+		actualTripLoading = true;
+		const path = source === 'history' ? `history/${selectedHistoryId}` : 'active';
+		try {
+			const result = await apiFetch(`/voyage-plans/vessels/${vesselId}/${path}/actual-trip`, {
+				method: 'GET',
+				signal: controller.signal
+			});
+			if (controller.signal.aborted || disposed || actualTripController !== controller) return;
+			const data = result?.data;
+			if (
+				!data ||
+				!Array.isArray(data.points) ||
+				(data.vesselId != null && String(data.vesselId) !== String(vesselId)) ||
+				(data.assignmentId != null && String(data.assignmentId) !== String(assignmentId))
+			) {
+				actualTripError =
+					'Actual trip does not match the selected voyage. Please refresh the voyage.';
+				return;
+			}
+			actualTrip = data;
+			actualTripLatLngs = getActualTripLatLngs(data.points);
+			await tick();
+			await initializeOrRefreshMap(true);
+		} catch (error) {
+			if (!controller.signal.aborted && !disposed && actualTripController === controller) {
+				actualTripError = error.message || 'Failed to load actual trip.';
+			}
+		} finally {
+			if (actualTripController === controller) actualTripLoading = false;
+		}
 	}
 
 	async function refreshSelectedVoyageData() {
@@ -907,6 +1053,7 @@
 			});
 
 			successMessage = result?.message || 'Active voyage assignment canceled successfully.';
+			resetActualTrip();
 			activeAssignment = null;
 			selectedAssignment = null;
 			selectedHistoryId = null;
@@ -918,27 +1065,62 @@
 		}
 	}
 
-	async function completeCheckpointManually(order) {
-		if (!selectedVesselId || !order) return;
-		if (browser && !window.confirm(`Mark checkpoint ${order} as manually completed?`)) return;
+	function openManualComplete(order) {
+		const point = routePoints.find((point) => point.order === order);
+		if (!selectedVesselId || voyageActionLoading || !point || !isCheckpointActionable(point))
+			return;
+		manualCompleteError = '';
+		manualCompleteTarget = {
+			order,
+			vesselId: selectedVesselId,
+			vesselName: selectedVesselName,
+			assignmentId: activeAssignment.id
+		};
+	}
 
-		voyageActionLoading = `complete-${order}`;
+	function closeManualComplete() {
+		if (voyageActionLoading) return;
+		manualCompleteTarget = null;
+		manualCompleteError = '';
+	}
+
+	async function completeCheckpointManually(reachedAt) {
+		const target = manualCompleteTarget;
+		if (!target || voyageActionLoading) return;
+		const point = routePoints.find((point) => point.order === target.order);
+		if (
+			!canView ||
+			String(target.vesselId) !== String(selectedVesselId) ||
+			String(target.assignmentId) !== String(activeAssignment?.id) ||
+			!point ||
+			!isCheckpointActionable(point)
+		) {
+			manualCompleteError =
+				'This checkpoint is no longer available. Close this dialog and refresh the voyage.';
+			return;
+		}
+
+		voyageActionLoading = `complete-${target.order}`;
+		manualCompleteError = '';
 		clearMessages();
 
 		try {
 			const result = await apiFetch(
-				`/voyage-plans/vessels/${selectedVesselId}/active/checkpoints/${order}/complete`,
+				`/voyage-plans/vessels/${target.vesselId}/active/checkpoints/${target.order}/complete`,
 				{
 					method: 'PATCH',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ reachedAt: new Date().toISOString() })
+					body: JSON.stringify({ reachedAt })
 				}
 			);
 
-			successMessage = result?.message || `Checkpoint ${order} completed successfully.`;
-			await refreshSelectedVoyageData();
+			manualCompleteTarget = null;
+			if (String(target.vesselId) === String(selectedVesselId)) {
+				await refreshSelectedVoyageData();
+				successMessage = result?.message || `Checkpoint ${target.order} completed successfully.`;
+			}
 		} catch (error) {
-			errorMessage = error.message;
+			manualCompleteError = error.message || 'Failed to complete checkpoint. Please try again.';
 		} finally {
 			voyageActionLoading = '';
 		}
@@ -959,6 +1141,7 @@
 			});
 
 			successMessage = result?.message || 'Active voyage assignment ended successfully.';
+			resetActualTrip();
 			activeAssignment = null;
 			selectedAssignment = null;
 			selectedHistoryId = null;
@@ -1055,7 +1238,7 @@
 	}
 
 	async function initializeOrRefreshMap(shouldFit = false) {
-		if (!browser || !active || !mapContainer) return;
+		if (disposed || !browser || !active || !mapContainer) return;
 
 		if (!routeMap) {
 			await initializeMap();
@@ -1071,7 +1254,7 @@
 
 		try {
 			const leaflet = await ensureLeaflet();
-			if (!leaflet) return;
+			if (!leaflet || disposed || !active || !mapContainer) return;
 
 			routeMap = leaflet.map(mapContainer, {
 				zoomControl: false,
@@ -1087,13 +1270,48 @@
 			markerLayer = leaflet.layerGroup().addTo(routeMap);
 			mapContainer.addEventListener('click', handleCoordinateCopyClick, true);
 
+			// 1 km corridor around the planned route, drawn under zones and route lines.
+			if (!routeMap.getPane('voyageRouteCorridorPane')) {
+				routeMap.createPane('voyageRouteCorridorPane');
+				routeMap.getPane('voyageRouteCorridorPane').style.zIndex = '352';
+				routeMap.getPane('voyageRouteCorridorPane').style.pointerEvents = 'none';
+			}
+			routeCorridorLayer = leaflet
+				.polygon([], {
+					pane: 'voyageRouteCorridorPane',
+					interactive: false,
+					color: '#2f65e8',
+					weight: 2,
+					opacity: 0.7,
+					dashArray: '8 8',
+					fill: true,
+					fillColor: '#2f65e8',
+					fillOpacity: 0.1,
+					className: 'voyage-route-corridor'
+				})
+				.addTo(routeMap);
+
+			// Two SVG paths keep route updates synchronous when switching voyages/tabs.
+			tripRenderer = leaflet.svg();
 			routeLine = leaflet
 				.polyline([], {
+					renderer: tripRenderer,
 					color: '#2f65e8',
 					weight: 4,
+					dashArray: '8 8',
 					opacity: 0.95
 				})
 				.addTo(routeMap);
+			actualTripLine = leaflet
+				.polyline([], {
+					renderer: tripRenderer,
+					color: '#f97316',
+					weight: 3,
+					opacity: 1
+				})
+				.bindTooltip('Actual Trip')
+				.addTo(routeMap);
+			actualTripPointLayer = leaflet.layerGroup().addTo(routeMap);
 
 			renderAssetMarkers();
 			renderVesselMarker();
@@ -1120,8 +1338,25 @@
 		const vesselLatLng = vesselPosition
 			? [vesselPosition.latitude, vesselPosition.longitude]
 			: null;
-		const fitLatLngs = vesselLatLng ? [...latLngs, vesselLatLng] : latLngs;
+		const fitLatLngs = [...latLngs, ...actualTripLatLngs];
+		if (vesselLatLng && selectedPlanSource === 'active') fitLatLngs.push(vesselLatLng);
 		routeLine.setLatLngs(latLngs);
+		// Visual 1 km boundary around the planned route line.
+		routeCorridorLayer?.setLatLngs(buildRouteCorridor(latLngs) || []);
+		actualTripLine?.setLatLngs(actualTripLatLngs);
+		actualTripPointLayer?.clearLayers();
+		if (actualTripLatLngs.length === 1 && actualTripPointLayer) {
+			L.circleMarker(actualTripLatLngs[0], {
+				renderer: tripRenderer,
+				radius: 5,
+				color: '#ffffff',
+				weight: 2,
+				fillColor: '#f97316',
+				fillOpacity: 1
+			})
+				.bindTooltip('Actual Trip · 1 GPS point')
+				.addTo(actualTripPointLayer);
+		}
 
 		points.forEach((point, index) => {
 			const marker = L.marker([point.latitude, point.longitude], {
@@ -1183,9 +1418,10 @@
 
 		if (shouldFit && fitLatLngs.length >= 2) {
 			const bounds = L.latLngBounds(fitLatLngs);
-			routeMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 13 });
+			// Data can change or the map can unmount while a trip request is finishing.
+			routeMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 13, animate: false });
 		} else if (shouldFit && fitLatLngs.length === 1) {
-			routeMap.setView(fitLatLngs[0], 12);
+			routeMap.setView(fitLatLngs[0], 12, { animate: false });
 		}
 
 		setTimeout(() => {
@@ -1199,6 +1435,17 @@
 		}
 
 		if (routeMap) {
+			// Remove vectors before Leaflet destroys their shared canvas renderer.
+			[
+				routeLine,
+				routeCorridorLayer,
+				actualTripLine,
+				actualTripPointLayer,
+				zoneLayerGroup,
+				markerLayer,
+				assetMarkerLayer,
+				vesselMarkerLayer
+			].forEach((layer) => layer?.remove());
 			routeMap.off();
 			routeMap.remove();
 		}
@@ -1209,6 +1456,10 @@
 		vesselMarkerLayer = null;
 		zoneLayerGroup = null;
 		routeLine = null;
+		routeCorridorLayer = null;
+		actualTripLine = null;
+		actualTripPointLayer = null;
+		tripRenderer = null;
 	}
 
 	function fitMap() {
@@ -1341,11 +1592,19 @@
 				activeAssignment={Boolean(activeAssignment)}
 				{activeLoading}
 				{detailLoading}
+				{actualTripLoading}
+				{actualTripError}
+				actualTripLoaded={Boolean(actualTrip)}
+				actualTripPointCount={actualTripLatLngs.length}
+				actualTripDistanceLabel={actualTrip?.totalActualDistanceNm == null
+					? '-'
+					: formatNumber(actualTrip.totalActualDistanceNm, 2, ' NM')}
 				{active}
 				{zones}
 				legendTypes={assetLegendTypes}
 				onFit={fitMap}
 				onShowActivePlan={showActivePlan}
+				onRetryActualTrip={loadActualTrip}
 			/>
 
 			<VoyagePlanDetailPanel
@@ -1364,7 +1623,7 @@
 			rows={routeRows}
 			totalDistanceLabel={formatNumber(totalDistanceNm, 2, ' NM')}
 			actionLoading={voyageActionLoading}
-			onComplete={completeCheckpointManually}
+			onComplete={openManualComplete}
 		/>
 
 		<VoyagePlanHistoryTable
@@ -1376,6 +1635,17 @@
 			onView={openHistoryDetail}
 			onPrev={() => loadHistory(selectedVesselId, page - 1)}
 			onNext={() => loadHistory(selectedVesselId, page + 1)}
+		/>
+	{/if}
+
+	{#if manualCompleteTarget}
+		<VoyagePlanCompleteDialog
+			order={manualCompleteTarget.order}
+			vesselName={manualCompleteTarget.vesselName}
+			loading={Boolean(voyageActionLoading)}
+			error={manualCompleteError}
+			onClose={closeManualComplete}
+			onConfirm={completeCheckpointManually}
 		/>
 	{/if}
 </section>

@@ -167,11 +167,11 @@
 
 	@media (max-width: 760px) {
 		.alarm-toast-copy strong {
-			font-size: 11px;
+			font-size: 12px;
 		}
 
 		.alarm-toast-copy span {
-			font-size: 10px;
+			font-size: 11px;
 		}
 
 		.alarm-toast-layer {

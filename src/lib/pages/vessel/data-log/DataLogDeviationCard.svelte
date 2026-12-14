@@ -46,6 +46,34 @@
 		return value;
 	}
 
+	/**
+	 * @param {number | string | null | undefined} value
+	 * @param {number | string | null | undefined} base
+	 * @returns {string | null} value as a percentage of base, or null when it cannot be computed
+	 */
+	function percentOf(value, base) {
+		const numerator = Number(value);
+		const denominator = Number(base);
+
+		if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) {
+			return null;
+		}
+
+		const pct = (numerator / denominator) * 100;
+		return Number.isInteger(pct) ? String(pct) : pct.toFixed(2);
+	}
+
+	/**
+	 * @param {string | null} pct
+	 * @param {string} label
+	 * @param {string} baseLabel
+	 * @param {string | number | null} baseValue
+	 */
+	function limitHintText(pct, label, baseLabel, baseValue) {
+		if (pct === null) return '';
+		return `${label} is ${pct}% of ${baseLabel} RPM (${formatValue(baseValue)})`;
+	}
+
 	function formatCellValue(value, column) {
 		if (String(column || '').toLowerCase() === 'timestamp') {
 			const formatted = formatValue(value);
@@ -112,6 +140,8 @@
 				</article>
 
 				{#if rpmLimits}
+					{@const lowerPct = percentOf(rpmLimits.lower_limit, rpmLimits.low)}
+					{@const upperPct = percentOf(rpmLimits.upper_limit, rpmLimits.high)}
 					<div class="rpm-limit-strip" aria-label="RPM deviation limits">
 						<span class="rpm-limit-title">RPM Limits</span>
 						<div>
@@ -123,11 +153,44 @@
 							<strong>{formatValue(rpmLimits.high)}</strong>
 						</div>
 						<div>
-							<span>Lower Limit</span>
+							<span class="rpm-limit-label">
+								Lower Limit
+								{#if lowerPct !== null}
+									{@const lowerHint = limitHintText(lowerPct, 'Lower Limit', 'Low', rpmLimits.low)}
+									<button
+										type="button"
+										class="rpm-limit-hint"
+										aria-label={lowerHint}
+										title={lowerHint}
+									>
+										i
+										<span class="rpm-limit-hint-tooltip" role="tooltip">{lowerHint}</span>
+									</button>
+								{/if}
+							</span>
 							<strong>{formatValue(rpmLimits.lower_limit)}</strong>
 						</div>
 						<div>
-							<span>Upper Limit</span>
+							<span class="rpm-limit-label">
+								Upper Limit
+								{#if upperPct !== null}
+									{@const upperHint = limitHintText(
+										upperPct,
+										'Upper Limit',
+										'High',
+										rpmLimits.high
+									)}
+									<button
+										type="button"
+										class="rpm-limit-hint"
+										aria-label={upperHint}
+										title={upperHint}
+									>
+										i
+										<span class="rpm-limit-hint-tooltip" role="tooltip">{upperHint}</span>
+									</button>
+								{/if}
+							</span>
 							<strong>{formatValue(rpmLimits.upper_limit)}</strong>
 						</div>
 					</div>

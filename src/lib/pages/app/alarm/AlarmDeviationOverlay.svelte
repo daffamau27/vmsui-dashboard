@@ -475,7 +475,7 @@
 
 	@media (max-width: 760px) {
 		.deviation-alert-title > span {
-			font-size: 9px;
+			font-size: 10px;
 		}
 
 		.deviation-alert-title h2 {
@@ -486,11 +486,23 @@
 		.deviation-alert-title p,
 		.deviation-alert-item > p,
 		.deviation-alert-actions button {
+			font-size: 11px;
+		}
+
+		.deviation-item-heading > div > span,
+		.deviation-item-meta span,
+		.deviation-type-pill {
 			font-size: 10px;
 		}
 
 		.deviation-item-heading strong {
 			font-size: 12px;
+		}
+
+		.deviation-alert-feedback > span,
+		.deviation-alert-feedback > strong,
+		.deviation-alert-feedback > em {
+			font-size: 11px;
 		}
 
 		.deviation-alert-dialog {
