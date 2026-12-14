@@ -1,17 +1,17 @@
 /** @type {Record<string, string>} */
 const VESSEL_TYPE_ICON_URLS = {
-	ahts: '/assets/vessel-icon/ahts.png',
-	'ahts-laden': '/assets/vessel-icon/ahts-laden.png',
-	'ahts-ballast': '/assets/vessel-icon/ahts-ballast.png',
-	crewboat: '/assets/vessel-icon/crewboat.png',
-	multicat: '/assets/vessel-icon/multicat.png',
-	psv: '/assets/vessel-icon/psv.png',
-	tugboat: '/assets/vessel-icon/tugboat.png',
-	'tugboat-laden': '/assets/vessel-icon/tugboat-laden.png',
-	'tugboat-ballast': '/assets/vessel-icon/tugboat-ballast.png',
-	'utility boat': '/assets/vessel-icon/utility-boat.png',
-	mpsv: '/assets/vessel-icon/mpsv.png',
-	lct: '/assets/vessel-icon/lct.png',
+	ahts: '/assets/vessel-icon/ahts.webp',
+	'ahts-laden': '/assets/vessel-icon/ahts-laden.webp',
+	'ahts-ballast': '/assets/vessel-icon/ahts-ballast.webp',
+	crewboat: '/assets/vessel-icon/crewboat.webp',
+	multicat: '/assets/vessel-icon/multicat.webp',
+	psv: '/assets/vessel-icon/psv.webp',
+	tugboat: '/assets/vessel-icon/tugboat.webp',
+	'tugboat-laden': '/assets/vessel-icon/tugboat-laden.webp',
+	'tugboat-ballast': '/assets/vessel-icon/tugboat-ballast.webp',
+	'utility boat': '/assets/vessel-icon/utility-boat.webp',
+	mpsv: '/assets/vessel-icon/mpsv.webp',
+	lct: '/assets/vessel-icon/lct.webp',
 	'crude oil tanker': '/assets/vessel-icon/crude-oil-tanker.png'
 };
 
@@ -30,7 +30,7 @@ const AHTS_ANCHOR = { x: 1 / 2, y: 200 / 866 };
 
 // tugboat-ballast/laden & ahts-ballast/laden: gambar memuat kapal + tongkang, jadi
 // kotak ikon dibuat setinggi gambar penuh (aspect), kapal diperkecil agar sama lebar
-// dengan tugboat.png / ahts.png, dan anchor ditarik ke titik kapal di ujung atas gambar.
+// dengan tugboat.png / ahts.webp, dan anchor ditarik ke titik kapal di ujung atas gambar.
 /** @type {Record<string, { widthScale: number; aspect: number; anchor: { x: number; y: number } }>} */
 const VESSEL_ICON_LAYOUT = {
 	'tugboat-laden': { widthScale: 172 / 266, aspect: 782 / 172, anchor: TUG_ANCHOR },

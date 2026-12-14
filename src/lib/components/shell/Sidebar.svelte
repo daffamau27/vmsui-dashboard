@@ -15,42 +15,42 @@
 			alwaysShow: true
 		},
 		{
-			icon: '/assets/adminpage.png',
+			icon: '/assets/adminpage.webp',
 			title: 'Administrator',
 			key: 'administrator',
 			type: 'image',
 			superAdminOnly: true
 		},
 		{
-			icon: '/assets/fleetviewpage.png',
+			icon: '/assets/fleetviewpage.webp',
 			title: 'Fleet View',
 			key: 'fleet-view',
 			type: 'image',
 			permissions: ['access_fleet_view']
 		},
 		{
-			icon: '/assets/vesselpage.png',
+			icon: '/assets/vesselpage.webp',
 			title: 'Vessel',
 			key: 'vessel',
 			type: 'image',
 			alwaysShow: true
 		},
 		{
-			icon: '/assets/summarypage.png',
+			icon: '/assets/summarypage.webp',
 			title: 'All Vessel Summary',
 			key: 'all-vessel-summary',
 			type: 'image',
 			permissions: ['access_all_vessel_summary']
 		},
 		{
-			icon: '/assets/voyageplanspage.png',
+			icon: '/assets/voyageplanspage.webp',
 			title: 'Voyage Plans',
 			key: 'voyage-plans',
 			type: 'image',
 			permissions: ['access_voyage_plan_fleet']
 		},
 		{
-			icon: '/assets/alarmpage.png',
+			icon: '/assets/alarmpage.webp',
 			title: 'Alarm',
 			key: 'alarm',
 			type: 'image',
@@ -150,9 +150,8 @@
 			try {
 				localStorage.setItem('currentUser', JSON.stringify(user));
 			} catch {
-				// 
+				//
 			}
-
 		} catch (err) {
 			console.error('[SIDEBAR][CURRENT_USER_PERMISSION][ERROR]', err);
 			currentUser.set(null);
@@ -312,7 +311,7 @@
 			<p>Main navigation</p>
 		</div>
 	</div>
-<!-- 
+	<!-- 
 	<div class="sidebar-brand" title="VMS Dashboard">⚓</div> -->
 
 	<div class="sidebar-menu">
@@ -333,22 +332,24 @@
 				aria-current={isActive(menu.key) ? 'page' : undefined}
 				data-sveltekit-noscroll
 				class:active={isActive(menu.key)}
-				title={menu.key === 'alarm' && activeAlarmCount > 0 ? `${menu.title} (${activeAlarmCount} active)` : menu.title}
+				title={menu.key === 'alarm' && activeAlarmCount > 0
+					? `${menu.title} (${activeAlarmCount} active)`
+					: menu.title}
 				onclick={(event) => openMenu(event, menu)}
 			>
-			<span class="side-icon">
-				{#if menu.type === 'image'}
-					<img src={menu.icon} alt={menu.title} class="side-icon-img" />
-				{:else}
-					{menu.icon}
-				{/if}
+				<span class="side-icon">
+					{#if menu.type === 'image'}
+						<img src={menu.icon} alt={menu.title} class="side-icon-img" />
+					{:else}
+						{menu.icon}
+					{/if}
 
-				{#if menu.key === 'alarm' && activeAlarmCount > 0}
-					<span class="alarm-count-badge" aria-label={`${activeAlarmCount} active alarms`}>
-						{activeAlarmCount > 99 ? '99+' : activeAlarmCount}
-					</span>
-				{/if}
-			</span>
+					{#if menu.key === 'alarm' && activeAlarmCount > 0}
+						<span class="alarm-count-badge" aria-label={`${activeAlarmCount} active alarms`}>
+							{activeAlarmCount > 99 ? '99+' : activeAlarmCount}
+						</span>
+					{/if}
+				</span>
 
 				<span class="side-label">{menu.title}</span>
 			</a>
@@ -691,7 +692,9 @@
 		display: block;
 		object-fit: contain;
 		filter: brightness(0) invert(0.62);
-		transition: filter var(--duration-base), transform var(--duration-slow) var(--ease-spring);
+		transition:
+			filter var(--duration-base),
+			transform var(--duration-slow) var(--ease-spring);
 	}
 
 	.side-item:hover .side-icon-img {
@@ -763,9 +766,7 @@
 		height: 30px;
 		border: none;
 		border-radius: 10px;
-		background:
-			var(--color-danger-muted)
-			url('/assets/logout.png') center / 18px 18px no-repeat;
+		background: var(--color-danger-muted) url('/assets/logout.webp') center / 18px 18px no-repeat;
 		color: transparent;
 		font-size: 0;
 		font-weight: 900;
@@ -785,9 +786,7 @@
 	}
 
 	.logout-btn:hover {
-		background:
-			#dc2626
-			url('/assets/logout.png') center / 18px 18px no-repeat;
+		background: #dc2626 url('/assets/logout.webp') center / 18px 18px no-repeat;
 		color: #ffffff;
 		transform: translateY(-2px);
 		box-shadow: 0 8px 18px rgba(220, 38, 38, 0.25);
@@ -1183,9 +1182,7 @@
 			padding: 0 10px;
 			border: none;
 			border-radius: 999px;
-			background:
-				#dc2626
-				url('/assets/logout.png') 10px center / 15px 15px no-repeat;
+			background: #dc2626 url('/assets/logout.webp') 10px center / 15px 15px no-repeat;
 			color: #ffffff;
 			font-size: 10px;
 			font-weight: 900;
@@ -1199,9 +1196,7 @@
 		}
 
 		.logout-btn:hover {
-			background:
-				#b91c1c
-				url('/assets/logout.png') 10px center / 15px 15px no-repeat;
+			background: #b91c1c url('/assets/logout.webp') 10px center / 15px 15px no-repeat;
 			color: #ffffff;
 			transform: translateY(-1px);
 		}

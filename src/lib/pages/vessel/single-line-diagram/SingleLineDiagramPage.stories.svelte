@@ -33,7 +33,7 @@
 				label: 'MCP',
 				subtitle: 'Main Controller\nPanel (MCP)',
 				meta: 'Uptime 12d 04h',
-				logo: '/assets/SeMAR.png',
+				logo: '/assets/SeMAR.webp',
 				variant: 'panel',
 				width: 182,
 				height: 130,
@@ -56,7 +56,7 @@
 			data: {
 				label: 'ROUTER',
 				subtitle: 'RUT956',
-				icon: '/assets/router.png',
+				icon: '/assets/router.webp',
 				width: 146,
 				height: 128,
 				online: true,
@@ -72,7 +72,7 @@
 			position: { x: 210, y: 310 },
 			data: {
 				label: 'ME PORT MPU/ECU',
-				icon: '/assets/engine.png',
+				icon: '/assets/engine.webp',
 				variant: 'sensor',
 				width: 164,
 				height: 104,

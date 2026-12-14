@@ -16,7 +16,9 @@
 
 	let token = $derived(page.url.searchParams.get('token') || '');
 	let canSubmit = $derived(
-		Boolean(tokenVerified && username.trim() && password && !verifying && !submitting && !successMessage)
+		Boolean(
+			tokenVerified && username.trim() && password && !verifying && !submitting && !successMessage
+		)
 	);
 
 	function getApiMessage(error, fallback = 'Request failed.') {
@@ -99,7 +101,7 @@
 <section class="link-page">
 	<div class="link-card">
 		<div class="brand">
-			<img src="/assets/SeMAR.png" alt="SeMAR" />
+			<img src="/assets/SeMAR.webp" alt="SeMAR" />
 			<div>
 				<p>VMS Account Link</p>
 				<h1>Connect to Telegram Account</h1>
@@ -107,7 +109,8 @@
 		</div>
 
 		<p class="intro">
-			Enter your VMS username and password to link your account with VMSUI AI Telegram. Please ensure that you are using the correct credentials.
+			Enter your VMS username and password to link your account with VMSUI AI Telegram. Please
+			ensure that you are using the correct credentials.
 		</p>
 
 		{#if verifying}

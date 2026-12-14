@@ -1,16 +1,16 @@
 const ASSET_TYPE_ICON_MAP = {
-	anchor: 'anchor.png',
-	buoy: 'buoy.png',
-	dock: 'jetty.png',
-	fso: 'fso.png',
-	galangan: 'galangan.png',
-	jetty: 'jetty.png',
-	mess: 'mess.png',
-	office: 'office.png',
-	platform: 'whp.png',
-	rig: 'rig.png',
-	shipyard: 'shipyard.png',
-	whp: 'whp.png'
+	anchor: 'anchor.webp',
+	buoy: 'buoy.webp',
+	dock: 'jetty.webp',
+	fso: 'fso.webp',
+	galangan: 'galangan.webp',
+	jetty: 'jetty.webp',
+	mess: 'mess.webp',
+	office: 'office.webp',
+	platform: 'whp.webp',
+	rig: 'rig.webp',
+	shipyard: 'shipyard.webp',
+	whp: 'whp.webp'
 };
 
 export function getAssetTypeValue(assetOrType) {

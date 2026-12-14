@@ -524,7 +524,7 @@
 
 			makeNode('vessel-gps', vesselGps?.name || 'GPS Vessel', 116, 105, {
 				online: vesselGps?.online,
-				icon: '/assets/gps.png',
+				icon: '/assets/gps.webp',
 				variant: 'sensor',
 				width: 132,
 				height: 82,
@@ -542,7 +542,7 @@
 				online: mcp?.online,
 				subtitle: 'Main Controller\nPanel (MCP)',
 				meta: formatPanelMeta(mcp),
-				logo: '/assets/SeMAR.png',
+				logo: '/assets/SeMAR.webp',
 				variant: 'panel',
 				width: 182,
 				height: 236,
@@ -557,14 +557,14 @@
 			makeNode('router', router?.name || 'ROUTER', 755, 205, {
 				online: router?.online,
 				subtitle: routerType,
-				icon: '/assets/router.png',
+				icon: '/assets/router.webp',
 				width: 146,
 				height: 128,
 				handles: [makePort('in', 'target', 'left', 50)]
 			}),
 			makeNode('mast-gps', semarGps?.name || 'GPS Semar', 1280, 118, {
 				online: semarGps?.online,
-				logo: '/assets/SeMAR.png',
+				logo: '/assets/SeMAR.webp',
 				subtitle: semarGps?.name || 'GPS Semar',
 				width: 148,
 				height: 106,
@@ -576,7 +576,7 @@
 						makeNode('eip', eipHasModules ? 'IP PANEL' : 'IP', eipX, eipY, {
 							online: resolveEipOnlineStatus(),
 							subtitle: eipHasModules ? 'Interface Panel' : 'Interface\nPanel (IP)',
-							logo: eipHasModules ? undefined : '/assets/SeMAR.png',
+							logo: eipHasModules ? undefined : '/assets/SeMAR.webp',
 							variant: eipHasModules ? 'ip-panel' : 'panel',
 							meta: hasEip ? formatPanelMeta(eip) : undefined,
 							panelOpened: hasEip ? resolvePanelOpened(eip) : undefined,
@@ -592,7 +592,7 @@
 						makeNode('wayjun', wayjun?.name || 'HIGH SPEED COUNTER', wayjunX, wayjunY, {
 							online: wayjun?.online,
 							subtitle: 'High Speed\nCounter',
-							icon: '/assets/engine.png',
+							icon: '/assets/engine.webp',
 							variant: 'device',
 							width: wayjunWidth,
 							height: wayjunHeight,
@@ -609,7 +609,7 @@
 						makeNode('ei', ei?.name || 'EI', eiX, eiY, {
 							online: ei?.online,
 							subtitle: 'Engine\nInterface',
-							icon: '/assets/engine.png',
+							icon: '/assets/engine.webp',
 							variant: 'device',
 							width: eiWidth,
 							height: eiHeight,
@@ -628,7 +628,7 @@
 					engineNodeStartY + index * engineNodeGap,
 					{
 						online: engine.online,
-						icon: '/assets/engine.png',
+						icon: '/assets/engine.webp',
 						variant: 'sensor',
 						width: sideNodeWidth,
 						height: sideNodeHeight,
@@ -643,7 +643,7 @@
 				makeNode(`ae-${index}`, load.name, rightNodeX, aeNodeStartY + index * aeNodeGap, {
 					online: load.online,
 					meta: load.value !== undefined ? displayValue(load.value) : undefined,
-					icon: '/assets/kwh.png',
+					icon: '/assets/kwh.webp',
 					width: rightNodeWidth,
 					height: rightNodeHeight,
 					handles: [makePort('in', 'target', 'left', 50)]
@@ -656,7 +656,7 @@
 				makeNode(`fuel-${index}`, source.name, rightNodeX, fuelNodeStartY + index * fuelNodeGap, {
 					online: source.online,
 					meta: source.source,
-					icon: '/assets/flowmeter.png',
+					icon: '/assets/flowmeter.webp',
 					width: rightNodeWidth,
 					height: rightNodeHeight,
 					handles: [makePort('in', 'target', 'left', 50)]
