@@ -1,6 +1,7 @@
 <script>
 	import CctvSnapshotImage from '$lib/components/CctvSnapshotImage.svelte';
 	import CopyableCoordinate from '$lib/components/CopyableCoordinate.svelte';
+	import { getVesselIdentity } from '$lib/utils/vesselIdentity.js';
 	import {
 		formatActualLastUpdated,
 		formatDmsPair,
@@ -33,6 +34,7 @@
 		mainCctv ? cctvItems.filter((item) => item.key !== mainCctv.key) : []
 	);
 	let voyageProgress = $derived(getVoyageProgress(vessel));
+	let vesselIdentity = $derived(getVesselIdentity(vessel));
 	let sortedDetailEngines = $derived(sortVesselEngines(vessel?.engines || []));
 
 	$effect(() => {
@@ -343,6 +345,7 @@
 			<h2>{vessel.name}</h2>
 			<p>{vessel.companyName || 'Company information unavailable'}</p>
 			<p>Vessel Type: {vessel.type || '-'}</p>
+			<p>{vesselIdentity.label}: {vesselIdentity.value}</p>
 		</div>
 
 		<button type="button" class="detail-close-btn" onclick={onClose}>×</button>
@@ -506,7 +509,7 @@
 
 		<div class="detail-grid two-col">
 			<div class="detail-item detail-updated-item">
-				<span>Last Updated</span>
+				<span>Last Updated · {vessel.navigationSource || 'GPS'}</span>
 				<strong>{formatActualLastUpdated(vessel.lastUpdated)}</strong>
 			</div>
 

@@ -2,6 +2,18 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { browser } from '$app/environment';
 	import { getFleetVessels, getFleetVesselLiveDetail, getFleetAssets } from '$lib/api/fleetApi.js';
+	import {
+		getAisFleetVesselsApi,
+		getAisApiBaseUrl,
+		getVmsVesselLatestAisApi
+	} from '$lib/api/aisApi.js';
+	import {
+		getGpsNavigation,
+		getGpsOnlineStatus,
+		isGpsOffline,
+		latestGpsNavigation,
+		resolveVesselNavigation
+	} from '$lib/utils/vesselNavigation.js';
 	import { setSelectedVessel } from '$lib/stores/selectedVessel.svelte.js';
 	import { activeMenu, setActiveMenu } from '$lib/stores/appNavigation.svelte.js';
 	import { addMapTileLayer } from '$lib/utils/mapStyle.js';
@@ -28,7 +40,7 @@
 		formatValue,
 		normalizeHireStatus
 	} from './fleetViewFormat.js';
-	import { createFleetPopupHtml } from './fleetViewPopup.js';
+	import { createAisFleetPopupHtml, createFleetPopupHtml } from './fleetViewPopup.js';
 	import { sortByAlpha } from '$lib/utils/alphaSort.js';
 	import { slideScale, panelEnter } from '$lib/utils/modalTransition.js';
 	import { enableFleetPopupTransition } from '$lib/utils/leafletPopupTransition.js';
@@ -62,6 +74,7 @@
 	);
 
 	let vesselData = $state([]);
+	let vmsAisController = null;
 	let fleetLoading = $state(false);
 	let fleetError = $state('');
 
@@ -90,6 +103,16 @@
 	let isMapLegendOpen = $state(false);
 	let assetMarkers = new Map();
 	let assetBoundaryCircles = new Map();
+
+	// Kapal AIS non-VMS (GET /ais/non-vms/fleet/vessels). Marker terpisah dari
+	// `markers` VMS karena ID-nya bisa bentrok (1, 5, 12, ...) — key selalu `ais:<id>`.
+	let aisVesselData = $state([]);
+	let aisMarkers = new Map();
+	let aisErrorNoted = false;
+	// Toggle layer AIS non-VMS di Map Legend. Default ON; saat OFF hanya marker
+	// yang dilepas — fetch/polling tetap jalan supaya langsung tampil saat ON lagi.
+	// Toggle-nya sendiri hanya dirender bila `aisVesselData.length > 0`.
+	let showAisVessels = $state(true);
 
 	let ignoreNextPopupCloseForVesselId = null;
 	let openingDetailFromPopupForVesselId = null;
@@ -167,6 +190,9 @@
 
 	const FLEET_REFRESH_INTERVAL_MS = 30000;
 
+	// Kapal AIS non-VMS hanya ditampilkan di peta saat zoom > 7.
+	const AIS_MIN_VISIBLE_ZOOM = 7;
+
 	let measureActive = $state(false);
 	let measureUnit = $state('NM');
 	let measurePoints = $state([]);
@@ -204,8 +230,9 @@
 	function normalizeFleetVessel(vessel = {}) {
 		const id = vessel.vesselId ?? vessel.id;
 
-		return {
+		return resolveVesselNavigation({
 			...vessel,
+			gpsNavigation: getGpsNavigation(vessel),
 			id,
 			vesselId: id,
 			name: vessel.vesselName ?? vessel.name ?? '-',
@@ -216,7 +243,7 @@
 			fleetLongitude: vessel.fleetLongitude ?? vessel.longitude ?? vessel.lng,
 			speed: vessel.speed ?? '-',
 			heading: vessel.heading ?? 0,
-			online: Boolean(vessel.online),
+			online: getGpsOnlineStatus(vessel),
 			hireStatus: vessel.hireStatus ?? vessel.hire_status ?? vessel.onHire ?? vessel.on_hire ?? '-',
 			companyName: vessel.companyName ?? '-',
 			timezone:
@@ -229,7 +256,7 @@
 				'UTC+07:00',
 			engines: Array.isArray(vessel.engines) ? vessel.engines : [],
 			liveEngines: Array.isArray(vessel.engines) ? vessel.engines : []
-		};
+		});
 	}
 
 	function normalizeFleetAsset(asset = {}) {
@@ -246,6 +273,25 @@
 			type: getAssetTypeValue(asset) || 'Asset',
 			lat: asset.latitude ?? asset.lat,
 			lng: asset.longitude ?? asset.lng
+		};
+	}
+
+	function normalizeAisVessel(vessel = {}) {
+		const id = vessel.id ?? vessel.vesselId;
+
+		return {
+			...vessel,
+			id,
+			markerKey: `ais:${id}`,
+			name: vessel.vesselName ?? vessel.name ?? '-',
+			vesselName: vessel.vesselName ?? vessel.name ?? '-',
+			lat: vessel.latitude ?? vessel.lat,
+			lng: vessel.longitude ?? vessel.lng,
+			speed: vessel.speed ?? 0,
+			heading: vessel.heading ?? 0,
+			lastUpdated: vessel.lastUpdated ?? '-',
+			mmsi: vessel.mmsi ?? '',
+			imo: vessel.imo ?? ''
 		};
 	}
 
@@ -276,9 +322,11 @@
 				? liveDetail.engines
 				: [];
 
-		return {
+		return resolveVesselNavigation({
 			...normalizedVessel,
 			...normalizedLiveDetail,
+			gpsNavigation: latestGpsNavigation(normalizedVessel, normalizedLiveDetail),
+			aisNavigation: normalizedLiveDetail.aisNavigation ?? normalizedVessel.aisNavigation,
 			id: normalizedLiveDetail.id ?? normalizedVessel.id,
 			vesselId: normalizedLiveDetail.vesselId ?? normalizedVessel.vesselId,
 			name: normalizedLiveDetail.name ?? normalizedVessel.name,
@@ -287,7 +335,7 @@
 			fleetLongitude: normalizedVessel.fleetLongitude ?? normalizedLiveDetail.fleetLongitude,
 			engines: liveEngines,
 			liveEngines
-		};
+		});
 	}
 
 	function getFleetVesselLatLng(vessel = {}) {
@@ -306,9 +354,11 @@
 		const hasIncomingEngines = Array.isArray(incoming.engines) && incoming.engines.length > 0;
 		const previousLiveEngines = Array.isArray(previous.liveEngines) ? previous.liveEngines : [];
 
-		return {
+		return resolveVesselNavigation({
 			...previous,
 			...incoming,
+			gpsNavigation: latestGpsNavigation(previous, incoming),
+			aisNavigation: incoming.aisNavigation ?? previous.aisNavigation,
 			weather: incoming.weather ?? previous.weather,
 			oceanCurrent: incoming.oceanCurrent ?? previous.oceanCurrent,
 			voyageProgress: incoming.voyageProgress ?? previous.voyageProgress,
@@ -316,7 +366,7 @@
 			fleetLongitude: incoming.fleetLongitude ?? previous.fleetLongitude,
 			engines: hasIncomingEngines ? incoming.engines : previous.engines,
 			liveEngines: hasIncomingEngines ? incoming.engines : previousLiveEngines
-		};
+		});
 	}
 
 	let onlineCount = $derived(vesselData.filter((v) => v.online).length);
@@ -375,7 +425,8 @@
 		try {
 			const liveDetail = await getFleetVesselLiveDetail(vessel.vesselId || vessel.id);
 
-			finalVessel = mergeVesselWithLiveDetail(vessel, liveDetail);
+			const latest = vesselData.find((item) => String(item.id) === String(vessel.id));
+			finalVessel = mergeVesselWithLiveDetail(latest || vessel, liveDetail);
 
 			vesselData = vesselData.map((item) =>
 				String(item.id) === String(finalVessel.id) ? finalVessel : item
@@ -729,6 +780,15 @@
     `;
 	}
 
+	function createAisVesselTooltipHtml(vessel) {
+		return `
+      <div class="fleet-vessel-tooltip ais-vessel-tooltip">
+        <strong>${formatValue(vessel.vesselName ?? vessel.name)}</strong>
+        <span>Last updated: ${formatValue(vessel.lastUpdated)}</span>
+      </div>
+    `;
+	}
+
 	function removeStaleVesselTooltipElements() {
 		if (!browser) return;
 
@@ -757,7 +817,7 @@
 		removeStaleVesselTooltipElements();
 	}
 
-	function openVesselHoverTooltip(vessel, marker) {
+	function openVesselHoverTooltip(vessel, marker, createHtml = createVesselTooltipHtml) {
 		if (!map || !L || !vessel || !marker) return;
 
 		closeVesselTooltips();
@@ -772,7 +832,7 @@
 			className: 'fleet-vessel-tooltip-wrapper'
 		})
 			.setLatLng(marker.getLatLng())
-			.setContent(createVesselTooltipHtml(vessel));
+			.setContent(createHtml(vessel));
 
 		vesselHoverTooltip.addTo(map);
 	}
@@ -890,9 +950,13 @@
 	function handleVesselZoomIconChange(event) {
 		fleetMapZoom = event.target.getZoom();
 		const showTugLayout = fleetMapZoom >= 8;
-		if (showTugLayout === vesselIconZoomMode) return;
+		if (showTugLayout === vesselIconZoomMode) {
+			syncAisMarkerVisibility();
+			return;
+		}
 		vesselIconZoomMode = showTugLayout;
 		refreshMarkerSelection();
+		syncAisMarkerVisibility();
 	}
 
 	async function scrollSidebarToVessel(id, { behavior = 'smooth' } = {}) {
@@ -1249,7 +1313,8 @@
 			});
 
 			marker.on('mouseover', () => {
-				openVesselHoverTooltip(vessel, marker);
+				const current = vesselData.find((item) => String(item.id) === vesselId) || vessel;
+				openVesselHoverTooltip(current, marker);
 			});
 
 			marker.on('mouseout', () => {
@@ -1326,6 +1391,11 @@
 		if (!map.getPane('vesselPane')) {
 			map.createPane('vesselPane');
 			map.getPane('vesselPane').style.zIndex = '650';
+		}
+
+		if (!map.getPane('aisVesselPane')) {
+			map.createPane('aisVesselPane');
+			map.getPane('aisVesselPane').style.zIndex = '640';
 		}
 
 		if (!map.getPane('selectedVesselPane')) {
@@ -1411,6 +1481,116 @@
 
 			assetMarkers.set(assetId, marker);
 			assetBoundaryCircles.set(assetId, boundaryCircle);
+		});
+	}
+
+	const AIS_VESSEL_SVG_HTML = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 2 L27 29 L16 23 L5 29 Z" fill="#65C3CB" stroke="#398D98" stroke-width="0.9" stroke-linejoin="round"/><path d="M16 2 L16 23 L5 29 Z" fill="#A2DFE3"/></svg>`;
+
+	function createAisVesselIcon(vessel) {
+		const heading = Number(vessel.heading || 0);
+
+		return L.divIcon({
+			className: 'ais-leaflet-icon',
+			html: `<span class="ais-leaflet-icon-rotation" style="transform: rotate(${heading}deg)">${AIS_VESSEL_SVG_HTML}</span>`,
+			iconSize: [32, 32],
+			iconAnchor: [16, 16],
+			popupAnchor: [0, -18]
+		});
+	}
+
+	function isAisZoomVisible() {
+		return (map?.getZoom?.() ?? 0) > AIS_MIN_VISIBLE_ZOOM;
+	}
+
+	// Kapal AIS hanya tampil saat zoom > 7 DAN toggle `showAisVessels` aktif.
+	// Marker tetap dibangun (jadi zoom in/out tidak perlu re-fetch), hanya
+	// layer-nya yang dilepas/dipasang.
+	function syncAisMarkerVisibility() {
+		if (!map || !L) return;
+
+		const shouldShow = showAisVessels && isAisZoomVisible();
+
+		aisMarkers.forEach((marker) => {
+			if (shouldShow && !map.hasLayer(marker)) {
+				marker.addTo(map);
+			} else if (!shouldShow && map.hasLayer(marker)) {
+				marker.closePopup?.();
+				map.removeLayer(marker);
+			}
+		});
+
+		if (!shouldShow) closeVesselTooltips();
+	}
+
+	function buildAisMarkers() {
+		if (!map || !L) return;
+
+		aisMarkers.forEach((marker) => {
+			marker.off();
+			marker.closePopup?.();
+			marker.closeTooltip?.();
+
+			if (map?.hasLayer?.(marker)) {
+				map.removeLayer(marker);
+			} else {
+				marker.remove();
+			}
+		});
+
+		aisMarkers.clear();
+
+		const shouldShow = showAisVessels && isAisZoomVisible();
+
+		aisVesselData.forEach((vessel) => {
+			const lat = Number(vessel.lat ?? vessel.latitude);
+			const lng = Number(vessel.lng ?? vessel.longitude);
+
+			if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+			if (lat === 0 && lng === 0) return;
+
+			const marker = L.marker([lat, lng], {
+				icon: createAisVesselIcon(vessel),
+				pane: 'aisVesselPane',
+				zIndexOffset: 400
+			});
+
+			marker.bindPopup(createAisFleetPopupHtml(vessel), {
+				closeButton: true,
+				autoPan: true,
+				maxWidth: 360,
+				className: 'fleet-leaflet-popup'
+			});
+
+			marker.on('mouseover', () => {
+				openVesselHoverTooltip(vessel, marker, createAisVesselTooltipHtml);
+			});
+
+			marker.on('mouseout', () => {
+				closeVesselTooltips(vessel.id);
+			});
+
+			marker.on('click', () => {
+				if (measureActive) {
+					// Dalam mode measurement, klik kiri di icon tidak membuka popup
+					// melainkan menambah point pengukuran
+					measurePoints = [...measurePoints, marker.getLatLng()];
+					drawMeasureLayer();
+					return;
+				}
+
+				closeVesselTooltips();
+			});
+
+			marker.on('contextmenu', (event) => {
+				event.stopPropagation();
+				if (!map || !L) return;
+				// Right-click on icon jadi anchor/titik awal pengukuran
+				openMeasureStartPopup(marker.getLatLng());
+			});
+
+			if (shouldShow) marker.addTo(map);
+
+			aisMarkers.set(vessel.markerKey, marker);
 		});
 	}
 
@@ -2146,6 +2326,45 @@
 		return null;
 	}
 
+	async function refreshVmsAisNavigation({ polling = false } = {}) {
+		if (!isFleetMounted || !isFleetPageActive || vmsAisController || !getAisApiBaseUrl()) return;
+		const ids = vesselData.filter(isGpsOffline).map((vessel) => vessel.id);
+		if (!ids.length) return;
+		const controller = new AbortController();
+		vmsAisController = controller;
+		try {
+			// One background request for offline GPS vessels, without delaying GPS rendering.
+			const items = await getVmsVesselLatestAisApi(ids, { signal: controller.signal, polling });
+			if (controller.signal.aborted || !isFleetMounted || !isFleetPageActive) return;
+			const requestedIds = new Set(ids.map(String));
+			const aisById = new Map(items.map((item) => [String(item.vesselId), item]));
+			const updatedVessels = [];
+			vesselData = vesselData.map((vessel) => {
+				if (!requestedIds.has(String(vessel.id))) return vessel;
+				// Resolve against current GPS/status, including vessels that came online
+				// while AIS was loading. An omitted vessel must not retain cached AIS.
+				const updated = resolveVesselNavigation(vessel, aisById.get(String(vessel.id)) ?? null);
+				updatedVessels.push(updated);
+				return updated;
+			});
+			if (requestedIds.has(String(selectedVesselId))) {
+				const current = vesselData.find((item) => String(item.id) === String(selectedVesselId));
+				if (current) {
+					selectedVesselDetail = resolveVesselNavigation({
+						...(selectedVesselDetail || current),
+						online: current.online,
+						gpsNavigation: latestGpsNavigation(selectedVesselDetail || current, current)
+					}, aisById.get(String(current.id)) ?? null);
+				}
+			}
+			updatedVessels.forEach(updateSingleVesselMarker);
+		} catch {
+			// Optional AIS enrichment must not hide working GPS data.
+		} finally {
+			if (vmsAisController === controller) vmsAisController = null;
+		}
+	}
+
 	async function loadFleetVessels({ silent = false, polling = false } = {}) {
 		if (fleetRefreshInProgress) return;
 
@@ -2180,6 +2399,7 @@
 
 			vesselData = normalizedVessels;
 			fleetError = '';
+			void refreshVmsAisNavigation({ polling });
 
 			if (selectedVesselId) {
 				const refreshedSelected = vesselData.find(
@@ -2284,6 +2504,47 @@
 		}
 	}
 
+	async function loadAisFleetVessels({ silent = false } = {}) {
+		try {
+			const items = await getAisFleetVesselsApi();
+			const list = Array.isArray(items) ? items : [];
+
+			aisVesselData = sortByAlpha(
+				list.map(normalizeAisVessel).filter((vessel) => {
+					const lat = Number(vessel.lat);
+					const lng = Number(vessel.lng);
+
+					return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+				}),
+				(vessel) => vessel.name
+			);
+
+			aisErrorNoted = false;
+
+			if (map && L) {
+				buildAisMarkers();
+			}
+		} catch (error) {
+			// Fleet View tetap berfungsi penuh tanpa layer AIS (401/403 = user
+			// tanpa can_access_ais_vessels). Cukup catat sekali, jangan spam log
+			// tiap polling 30 detik dan jangan tampilkan banner error.
+			if (!aisErrorNoted) {
+				aisErrorNoted = true;
+				console.warn('[FLEET_VIEW_AIS_LOAD_ERROR]', error);
+			}
+
+			// Polling yang gagal mempertahankan data terakhir; gagal saat muat
+			// pertama cukup berhenti dengan daftar kosong.
+			if (!silent) {
+				aisVesselData = [];
+
+				if (map && L) {
+					buildAisMarkers();
+				}
+			}
+		}
+	}
+
 	async function loadDetailCctvSnapshots(vesselId) {
 		if (!vesselId) {
 			detailCctvSnapshots = [];
@@ -2326,9 +2587,8 @@
 		const normalizedId = String(id);
 
 		try {
-			const existing = vesselData.find((item) => String(item.id) === normalizedId);
-
 			const liveDetail = await getFleetVesselLiveDetail(normalizedId);
+			const existing = vesselData.find((item) => String(item.id) === normalizedId);
 
 			const mergedDetail = mergeVesselWithLiveDetail(existing, liveDetail);
 
@@ -2367,6 +2627,8 @@
 				silent: true,
 				polling: true
 			});
+
+			loadAisFleetVessels({ silent: true });
 		}, FLEET_REFRESH_INTERVAL_MS);
 	}
 
@@ -2406,6 +2668,7 @@
 			rebuildZoneLayer();
 			buildMarkers();
 			buildAssetMarkers();
+			buildAisMarkers();
 
 			if (isFleetPageActive && showCurrentParticles) {
 				addCurrentParticleLayer();
@@ -2456,6 +2719,14 @@
 		assetMarkers.forEach((marker) => marker.remove());
 		assetMarkers.clear();
 		assetMarkers = new Map();
+
+		aisMarkers.forEach((marker) => {
+			marker.off?.();
+			marker.closePopup?.();
+			marker.closeTooltip?.();
+			marker.remove?.();
+		});
+		aisMarkers.clear();
 
 		assetBoundaryCircles.forEach((circle) => circle.remove());
 		assetBoundaryCircles.clear();
@@ -2536,11 +2807,14 @@
 
 		await loadFleetAssets();
 
+		await loadAisFleetVessels();
+
 		startFleetAutoRefresh();
 	});
 
 	onDestroy(() => {
 		isFleetMounted = false;
+		vmsAisController?.abort();
 
 		if (fleetRefreshTimer) {
 			clearInterval(fleetRefreshTimer);
@@ -2582,6 +2856,7 @@
 		if (isFleetPageActive) {
 			initializeFleetMap();
 		} else {
+			vmsAisController?.abort();
 			destroyFleetMap();
 		}
 	});
@@ -2615,6 +2890,14 @@
 		if (!map || !L) return;
 
 		buildAssetMarkers();
+	});
+
+	$effect(() => {
+		showAisVessels;
+
+		if (!map || !L) return;
+
+		syncAisMarkerVisibility();
 	});
 
 	$effect(() => {
@@ -2790,10 +3073,12 @@
 					bind:open={isMapLegendOpen}
 					{assetLegendItems}
 					{zoneData}
+					aisVesselCount={aisVesselData.length}
 					isAssetVisible={isAssetTypeVisible}
 					onToggleAssetType={toggleAssetType}
 					bind:showWind={showWindParticles}
 					bind:showCurrent={showCurrentParticles}
+					bind:showAis={showAisVessels}
 				/>
 			</div>
 		</section>

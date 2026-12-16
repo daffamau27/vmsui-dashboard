@@ -5,7 +5,8 @@ export async function getVesselTrace({
   start,
   end,
   timezoneMode = "auto",
-  timezoneOffset = ""
+  timezoneOffset = "",
+  signal
 }) {
   if (!vesselId) {
     throw new Error("vesselId wajib diisi.");
@@ -28,7 +29,8 @@ export async function getVesselTrace({
   const response = await apiRequest(
     `/trace/vessels/${vesselId}?${params.toString()}`,
     {
-      method: "GET"
+      method: "GET",
+      signal
     }
   );
 

@@ -3,7 +3,15 @@
 	import { browser } from '$app/environment';
 	import { selectedVesselId, selectedVesselInfo } from '$lib/stores/selectedVessel.svelte.js';
 	import { getLatestCctvSnapshots, getVesselDashboard } from '$lib/api/dashboardApi.js';
-	import { getFleetAssets } from '$lib/api/fleetApi.js';
+	import { getFleetAssets, getFleetVesselLiveDetail } from '$lib/api/fleetApi.js';
+	import { getAisApiBaseUrl, getVmsVesselLatestAisApi } from '$lib/api/aisApi.js';
+	import {
+		getGpsNavigation,
+		getGpsOnlineStatus,
+		isGpsOffline,
+		latestGpsNavigation,
+		resolveVesselNavigation
+	} from '$lib/utils/vesselNavigation.js';
 	import { apiRequest } from '$lib/api/authApi.js';
 	import { addMapTileLayer } from '$lib/utils/mapStyle.js';
 	import { addLeafletZoomAndScale } from '$lib/utils/leafletControls.js';
@@ -35,6 +43,9 @@
 	let loading = $state(false);
 	let error = $state('');
 	let dashboardData = $state(null);
+	let navigationGps = $state(null);
+	let navigationAis = $state(null);
+	let navigationController = null;
 	let cctvSnapshots = $state([]);
 	let cctvSnapshotsLoading = $state(false);
 	let cctvSnapshotsError = $state('');
@@ -64,7 +75,7 @@
 	let dashboardZoneLayerGroup = null;
 	let lastDashboardMapVesselId = null;
 
-	let showWindParticles = $state(true);
+	let showWindParticles = $state(false);
 	let windParticleLayer = null;
 	let windCanvas = null;
 	let windContext = null;
@@ -72,7 +83,7 @@
 	let windFrame = null;
 	let windLastFrameAt = 0;
 
-	let showCurrentParticles = $state(true);
+	let showCurrentParticles = $state(false);
 	let currentParticleLayer = null;
 	let currentCanvas = null;
 	let currentContext = null;
@@ -387,11 +398,6 @@
 		return `${size.toFixed(size >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 	}
 
-	function toNumber(value, fallback = 0) {
-		const number = Number(value);
-		return Number.isFinite(number) ? number : fallback;
-	}
-
 	function formatNumber(value, digits = 1, fallback = '-') {
 		const number = Number(value);
 		if (!Number.isFinite(number)) return fallback;
@@ -399,7 +405,13 @@
 	}
 
 	function getVesselHeading(data, vessel) {
-		return toNumber(data?.course ?? data?.heading ?? vessel?.course ?? vessel?.heading, null);
+		const values = [data?.course, data?.heading, vessel?.course, vessel?.heading];
+		for (const value of values) {
+			if (value === null || value === undefined || String(value).trim() === '') continue;
+			const angle = Number(value);
+			if (Number.isFinite(angle) && angle >= 0 && angle < 360) return angle;
+		}
+		return null;
 	}
 
 	function escapeHtml(value) {
@@ -509,6 +521,15 @@
 
 	let currentVessel = $derived({
 		...($selectedVesselInfo || {}),
+		// Fleet navigation may already be using AIS; machine/clock fallbacks must
+		// continue using the original GPS telemetry metadata.
+		...($selectedVesselInfo?.gpsNavigation
+			? {
+					...$selectedVesselInfo.gpsNavigation,
+					lat: $selectedVesselInfo.gpsNavigation.latitude,
+					lng: $selectedVesselInfo.gpsNavigation.longitude
+				}
+			: {}),
 		...(dashboardData || {}),
 
 		// engine configuration remains from selected vessel
@@ -520,6 +541,30 @@
 
 		liveEngines: Array.isArray(dashboardData?.engines) ? dashboardData.engines : []
 	});
+
+	let dashboardGps = $derived(
+		getGpsNavigation({
+			online: dashboardData?.online,
+			latitude: dashboardData?.latitude ?? currentVessel?.latitude ?? currentVessel?.lat,
+			longitude: dashboardData?.longitude ?? currentVessel?.longitude ?? currentVessel?.lng,
+			speed: dashboardData?.currentSpeed ?? currentVessel?.speed,
+			heading: getVesselHeading(dashboardData, currentVessel),
+			course: dashboardData?.course ?? currentVessel?.course,
+			timezone: dashboardData?.timezone || currentVessel?.timezone,
+			gpsSeenTs: dashboardData?.gpsSeenTs,
+			gpsLastUpdated: dashboardData?.gpsLastUpdated,
+			lastUpdated: dashboardData?.lastUpdated
+		})
+	);
+	let navigation = $derived(
+		resolveVesselNavigation({
+			vesselId: $selectedVesselId,
+			online: getGpsOnlineStatus(dashboardData || {}) ?? navigationGps?.online,
+			gpsNavigation: navigationGps
+				? latestGpsNavigation({ gpsNavigation: navigationGps }, { gpsNavigation: dashboardGps })
+				: dashboardGps
+		}, navigationAis)
+	);
 
 	let vesselInfo = $derived({
 		vesselId: $selectedVesselId,
@@ -534,16 +579,9 @@
 		deviceId: dashboardData?.deviceId || currentVessel?.deviceId || currentVessel?.device_id || '-',
 		timezone: dashboardData?.timezone || currentVessel?.timezone || '-',
 
-		latitude: toNumber(
-			dashboardData?.latitude ?? currentVessel?.lat ?? currentVessel?.latitude,
-			null
-		),
-
-		longitude: toNumber(
-			dashboardData?.longitude ?? currentVessel?.lng ?? currentVessel?.longitude,
-			null
-		),
-		heading: getVesselHeading(dashboardData, currentVessel),
+		latitude: navigation.latitude,
+		longitude: navigation.longitude,
+		heading: navigation.heading,
 
 		online: formatOnlineStatus(dashboardData?.online ?? currentVessel?.online, dashboardData),
 
@@ -560,11 +598,7 @@
 			'-',
 
 		currentSpeed:
-			dashboardData?.currentSpeed !== null && dashboardData?.currentSpeed !== undefined
-				? `${formatNumber(dashboardData.currentSpeed, 1, '-')} knot`
-				: currentVessel?.speed !== null && currentVessel?.speed !== undefined
-					? `${formatNumber(currentVessel.speed, 1, '-')} knot`
-					: '-',
+			navigation.speed !== null ? `${formatNumber(navigation.speed, 1, '-')} knot` : '-',
 
 		weatherForecast: dashboardData?.weatherForecast?.current
 			? `${formatNumber(dashboardData.weatherForecast.current.temp_c, 1)}°C · ${dashboardData.weatherForecast.current.condition || '-'}`
@@ -691,7 +725,9 @@
 		averageSpeed:
 			dashboardData?.avgSpeed !== null && dashboardData?.avgSpeed !== undefined
 				? `${formatNumber(dashboardData.avgSpeed, 1, '0.0')} knot`
-				: vesselInfo.currentSpeed,
+				: dashboardGps.speed !== null
+					? `${formatNumber(dashboardGps.speed, 1, '-')} knot`
+					: '-',
 
 		totalDistance:
 			dashboardData?.totalDistance !== null && dashboardData?.totalDistance !== undefined
@@ -722,6 +758,11 @@
 			value: vesselInfo.vesselLocalTime === null ? '-' : vesselInfo.vesselLocalTime
 		},
 		{ key: 'local-time', label: 'Local Time', value: vesselInfo.localTime },
+		{
+			key: 'navigation-updated',
+			label: `Last Updated · ${navigation.navigationSource}`,
+			value: navigation.lastUpdated || '-'
+		},
 		{
 			key: 'current-speed',
 			label: 'Current Speed',
@@ -882,8 +923,9 @@
 	}
 
 	function getDashboardMapCoordinates() {
-		const lat = Number(vesselInfo?.latitude ?? currentVessel?.lat ?? currentVessel?.latitude);
-		const lng = Number(vesselInfo?.longitude ?? currentVessel?.lng ?? currentVessel?.longitude);
+		if (vesselInfo.latitude === null || vesselInfo.longitude === null) return null;
+		const lat = vesselInfo.latitude;
+		const lng = vesselInfo.longitude;
 
 		if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 		if (lat === 0 && lng === 0) return null;
@@ -1990,6 +2032,10 @@
 	});
 
 	function resetDashboardStateForVessel() {
+		navigationController?.abort();
+		navigationController = null;
+		navigationGps = null;
+		navigationAis = null;
 		dashboardData = null;
 		cctvSnapshots = [];
 		cctvSnapshotsError = '';
@@ -2001,6 +2047,58 @@
 		return (
 			requestId === dashboardRequestId && String(vesselId || '') === String($selectedVesselId || '')
 		);
+	}
+
+	async function loadDashboardNavigation(vesselId, requestId, { background = false } = {}) {
+		navigationController?.abort();
+		navigationController = null;
+		if (getGpsOnlineStatus(dashboardData || {}) === true) {
+			navigationAis = null;
+		}
+		if (!getAisApiBaseUrl()) return;
+		const controller = new AbortController();
+		navigationController = controller;
+		const timeout = setTimeout(() => controller.abort(), 8000);
+		try {
+			// Confirm GPS status/fix time first. Dashboard clocks are not GPS timestamps.
+			const gps = await getFleetVesselLiveDetail(vesselId, {
+				signal: controller.signal,
+				polling: background
+			});
+			clearTimeout(timeout);
+			if (
+				controller.signal.aborted ||
+				navigationController !== controller ||
+				!active ||
+				!isDashboardRequestCurrent(vesselId, requestId)
+			) return;
+			if (!gps || String(gps.vesselId ?? gps.id) !== String(vesselId)) return;
+			navigationGps = {
+				...latestGpsNavigation({ gpsNavigation: navigationGps || dashboardGps }, gps),
+				online: getGpsOnlineStatus(gps)
+			};
+			if (!isGpsOffline(gps) || getGpsOnlineStatus(dashboardData || {}) === true) {
+				navigationAis = null;
+				return;
+			}
+			const items = await getVmsVesselLatestAisApi(vesselId, {
+				signal: controller.signal,
+				polling: background
+			});
+			if (
+				controller.signal.aborted || navigationController !== controller ||
+				!active || !isDashboardRequestCurrent(vesselId, requestId)
+			) return;
+			navigationAis = items.find((item) => String(item.vesselId) === String(vesselId)) ?? null;
+			// The first AIS fix can be far from stale GPS. Center it on initial load,
+			// but preserve the user's map position during subsequent polls.
+			scheduleDashboardMapRefresh({ center: !background });
+		} catch {
+			// GPS/AIS enrichment is optional; retain the dashboard on failures.
+		} finally {
+			clearTimeout(timeout);
+			if (navigationController === controller) navigationController = null;
+		}
 	}
 
 	async function loadDashboard(vesselId = $selectedVesselId, { background = false } = {}) {
@@ -2043,6 +2141,7 @@
 			if (dashboardResult.status === 'rejected') throw dashboardResult.reason;
 
 			dashboardData = dashboardResult.value?.data || dashboardResult.value || null;
+			void loadDashboardNavigation(targetVesselId, requestId, { background });
 
 			console.log('[VESSEL_DASHBOARD_DATA]', { vesselId: targetVesselId, data: dashboardData });
 
@@ -2176,6 +2275,7 @@
 	$effect(() => {
 		active;
 
+		if (!active) navigationController?.abort();
 		if (!active && dashboardMap) {
 			destroyDashboardMap();
 		}
@@ -2254,6 +2354,7 @@
 
 	onDestroy(() => {
 		dashboardRequestId += 1;
+		navigationController?.abort();
 		destroyDashboardMap();
 	});
 </script>

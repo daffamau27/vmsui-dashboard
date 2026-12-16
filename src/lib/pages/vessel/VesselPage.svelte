@@ -7,6 +7,7 @@
 	import { updateVesselHireStatusAdminApi as updateVesselHireStatusApi } from '$lib/api/administratorApi.js';
 	import HireHistoryModal from '$lib/components/HireHistoryModal.svelte';
 	import { sortByAlpha } from '$lib/utils/alphaSort.js';
+	import { cleanVesselIdValue, getVesselIdentity } from '$lib/utils/vesselIdentity.js';
 	import VesselTopbar from './VesselTopbar.svelte';
 	import VesselHireStatusModal from './VesselHireStatusModal.svelte';
 	import './vessel-page.css';
@@ -349,6 +350,8 @@
 			companyName,
 			hireStatus,
 			hire_status: hireStatus,
+			imo: cleanVesselIdValue(source?.imo ?? item?.imo),
+			mmsi: cleanVesselIdValue(source?.mmsi ?? item?.mmsi),
 			timezone:
 				source?.timezone || item?.timezone || item?.timezoneOffset || item?.timezone_offset || '',
 			engines: Array.isArray(source?.engines)
@@ -1208,6 +1211,7 @@
 		{filteredVessels}
 		{vesselLoading}
 		{vesselError}
+		{getVesselIdentity}
 		onSelectMenu={selectVesselMenu}
 		onToggleVesselDropdown={toggleVesselDropdown}
 		onVesselSelectorKeydown={handleVesselSelectorKeydown}

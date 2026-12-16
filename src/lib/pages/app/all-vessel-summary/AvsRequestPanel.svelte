@@ -18,7 +18,7 @@
 		activeDefaultPresetLabel = 'Custom',
 		defaultStartDate = $bindable(''),
 		defaultEndDate = $bindable(''),
-		defaultTimezoneMode = $bindable('manual'),
+		defaultTimezoneMode = $bindable('auto'),
 		defaultTimezoneOffset = $bindable('+07:00'),
 		autoTimezoneLabel = 'UTC+07:00',
 		selectedRangeSummary = '',

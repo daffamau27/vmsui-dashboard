@@ -23,7 +23,7 @@
 
 	const infoIconRules = [
 		{ keywords: ['latitude', 'longitude'], icon: MapPin },
-		{ keywords: ['time'], icon: Clock },
+		{ keywords: ['time', 'updated'], icon: Clock },
 		{ keywords: ['speed'], icon: Gauge },
 		{ keywords: ['heading'], icon: Compass },
 		{ keywords: ['weather'], icon: CloudSun },

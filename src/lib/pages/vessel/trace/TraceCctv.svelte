@@ -1,7 +1,8 @@
 <script>
+	import { tick } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
 	import CctvSnapshotImage from '$lib/components/CctvSnapshotImage.svelte';
-	import { Cctv } from 'lucide-svelte';
+	import { Cctv, ChevronLeft, ChevronRight } from 'lucide-svelte';
 
 	let {
 		panelId = undefined,
@@ -17,6 +18,57 @@
 		loadImage,
 		onSelect
 	} = $props();
+
+	/** @type {HTMLDivElement | null} */
+	let thumbnailRow = $state(null);
+	let canScrollPrevious = $state(false);
+	let canScrollNext = $state(false);
+	let firstVisibleThumbnail = $state(0);
+	let isCarousel = $derived(miniPanels.length > 3);
+	let thumbnailKeys = $derived(miniPanels.map((panel) => panel.key).join('|'));
+
+	function updateThumbnailScroll() {
+		if (!thumbnailRow) return;
+		const { scrollLeft, clientWidth, scrollWidth } = thumbnailRow;
+		const [first, second] = thumbnailRow.querySelectorAll('button');
+		const step = first && second ? second.offsetLeft - first.offsetLeft : clientWidth;
+		canScrollPrevious = scrollLeft > 1;
+		canScrollNext = scrollLeft + clientWidth < scrollWidth - 1;
+		firstVisibleThumbnail = step > 0 ? Math.max(0, Math.round(scrollLeft / step)) : 0;
+	}
+
+	/** @param {number} direction */
+	function scrollThumbnails(direction) {
+		if (!thumbnailRow) return;
+		const [first, second] = thumbnailRow.querySelectorAll('button');
+		const step = first && second ? second.offsetLeft - first.offsetLeft : thumbnailRow.clientWidth;
+		thumbnailRow.scrollBy({
+			left: direction * step * 3,
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+		});
+	}
+
+	$effect(() => {
+		const row = thumbnailRow;
+		const enabled = isCarousel;
+		thumbnailKeys;
+		let cancelled = false;
+		tick().then(() => {
+			if (cancelled || !row) return;
+			if (!enabled) row.scrollLeft = 0;
+			updateThumbnailScroll();
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	$effect(() => {
+		if (!thumbnailRow) return;
+		const observer = new ResizeObserver(updateThumbnailScroll);
+		observer.observe(thumbnailRow);
+		return () => observer.disconnect();
+	});
 </script>
 
 <section id={panelId} class="monitor-card cctv-card">
@@ -34,11 +86,8 @@
 			</div>
 		</div>
 		{#if onClose}
-			<button
-				type="button"
-				class="trace-cctv-close"
-				onclick={onClose}
-				aria-label="Close CCTV panel">&times;</button
+			<button type="button" class="trace-cctv-close" onclick={onClose} aria-label="Close CCTV panel"
+				>&times;</button
 			>
 		{/if}
 	</div>
@@ -94,7 +143,15 @@
 				</article>
 
 				{#if miniPanels.length}
-					<div class="cctv-thumbnail-row" aria-label="CCTV cameras">
+					<div
+						class="cctv-thumbnail-row"
+						class:is-carousel={isCarousel}
+						bind:this={thumbnailRow}
+						onscroll={updateThumbnailScroll}
+						role="region"
+						aria-roledescription={isCarousel ? 'carousel' : undefined}
+						aria-label="CCTV cameras"
+					>
 						{#each miniPanels as panel (panel.key)}
 							<button
 								type="button"
@@ -139,6 +196,32 @@
 							</button>
 						{/each}
 					</div>
+					{#if isCarousel}
+						<div class="cctv-carousel-controls">
+							<button
+								type="button"
+								class="cctv-carousel-button"
+								aria-label="Previous cameras"
+								disabled={!canScrollPrevious}
+								onclick={() => scrollThumbnails(-1)}
+							>
+								<ChevronLeft size={15} aria-hidden="true" />
+							</button>
+							<span aria-live="polite" aria-atomic="true">
+								{firstVisibleThumbnail + 1}–{Math.min(firstVisibleThumbnail + 3, miniPanels.length)} /
+								{miniPanels.length}
+							</span>
+							<button
+								type="button"
+								class="cctv-carousel-button"
+								aria-label="Next cameras"
+								disabled={!canScrollNext}
+								onclick={() => scrollThumbnails(1)}
+							>
+								<ChevronRight size={15} aria-hidden="true" />
+							</button>
+						</div>
+					{/if}
 				{/if}
 			</div>
 		{:else}

@@ -4,10 +4,12 @@
 		open = $bindable(false),
 		assetLegendItems = [],
 		zoneData = [],
+		aisVesselCount = 0,
 		isAssetVisible = () => true,
 		onToggleAssetType = () => {},
 		showWind = $bindable(false),
-		showCurrent = $bindable(false)
+		showCurrent = $bindable(false),
+		showAis = $bindable(true)
 	} = $props();
 </script>
 
@@ -47,6 +49,24 @@
 						<span class="legend-vessel-marker selected" aria-hidden="true"></span>
 						<span>Selected vessel</span>
 					</div>
+
+					{#if aisVesselCount > 0}
+						<div class="legend-item" class:ais-hidden={!showAis}>
+							<span class="ais-legend-marker" aria-hidden="true">
+								<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+									<path
+										d="M16 2 L27 29 L16 23 L5 29 Z"
+										fill="#65C3CB"
+										stroke="#398D98"
+										stroke-width="0.9"
+										stroke-linejoin="round"
+									/>
+									<path d="M16 2 L16 23 L5 29 Z" fill="#A2DFE3" />
+								</svg>
+							</span>
+							<span>AIS vessel</span>
+						</div>
+					{/if}
 				</div>
 
 				<div class="legend-section">
@@ -110,6 +130,20 @@
 					<span class="current-legend-line"></span>
 					Current: {showCurrent ? 'On' : 'Off'}
 				</button>
+
+				{#if aisVesselCount > 0}
+					<button
+						type="button"
+						class:active-ais-toggle={showAis}
+						class="ais-toggle-btn"
+						aria-pressed={showAis}
+						title={`${showAis ? 'Hide' : 'Show'} AIS non-VMS vessels`}
+						onclick={() => (showAis = !showAis)}
+					>
+						<span class="ais-legend-line"></span>
+						AIS: {showAis ? 'On' : 'Off'}
+					</button>
+				{/if}
 			</div>
 		</div>
 	{/if}

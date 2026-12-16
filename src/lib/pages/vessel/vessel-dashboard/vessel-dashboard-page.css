@@ -1540,32 +1540,21 @@ p {
 
 	.fuel-cols {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 12px;
-		padding: 14px;
+		padding: 18px 16px;
 		background: var(--color-elevated);
 	}
 
 	.fuel-metric {
-		min-height: 92px;
-		padding: 14px;
-		border-radius: 10px;
-		border: 1px solid var(--color-border);
-		background: var(--color-surface);
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
 		gap: 2px;
-		transition:
-			border-color 0.18s ease,
-			box-shadow 0.18s ease,
-			transform 0.18s ease;
-	}
-
-	.fuel-metric:hover {
-		transform: translateY(-2px);
-		border-color: rgba(16, 185, 129, 0.38);
-		box-shadow: 0 10px 22px rgba(15, 23, 42, 0.35);
 	}
 
 	.fuel-metric-head {
@@ -1601,7 +1590,7 @@ p {
 		display: block;
 		margin-top: 8px;
 		color: var(--text-primary);
-		font-size: 24px;
+		font-size: 30px;
 		font-weight: 900;
 		line-height: 1.1;
 		font-variant-numeric: tabular-nums;
@@ -2087,22 +2076,12 @@ p {
 		}
 
 		.fuel-cols {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 6px;
-			padding: 8px;
+			padding: 10px;
 		}
 
 		.fuel-metric {
-			min-width: 0;
-			min-height: 56px;
-			padding: 6px 7px;
-			border-radius: 8px;
 			gap: 0;
-		}
-
-		.fuel-metric:hover {
-			transform: none;
-			box-shadow: none;
 		}
 
 		.fuel-metric-head {
@@ -2130,7 +2109,7 @@ p {
 
 		.fuel-value {
 			margin-top: 4px;
-			font-size: 12px;
+			font-size: 20px;
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;

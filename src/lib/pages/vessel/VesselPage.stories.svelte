@@ -13,9 +13,30 @@
 	];
 
 	const vessels = [
-		{ id: 101, vesselName: 'MV Nusantara Jaya', companyName: 'Nusantara Shipping' },
-		{ id: 102, vesselName: 'MT Samudra Perkasa', companyName: 'Samudra Logistics' },
-		{ id: 103, vesselName: 'MV Bahari Indah', companyName: 'Bahari Marine' }
+		{
+			id: 101,
+			vesselName: 'MV Nusantara Jaya',
+			companyName: 'Nusantara Shipping',
+			imo: '9321483',
+			mmsi: '525005125',
+			type: 'Tugboat'
+		},
+		{
+			id: 102,
+			vesselName: 'MT Samudra Perkasa',
+			companyName: 'Samudra Logistics',
+			imo: null,
+			mmsi: '525003111',
+			type: 'Tugboat - Ballast'
+		},
+		{
+			id: 103,
+			vesselName: 'MV Bahari Indah',
+			companyName: 'Bahari Marine',
+			imo: null,
+			mmsi: null,
+			type: 'Crewboat'
+		}
 	];
 
 	const status = {

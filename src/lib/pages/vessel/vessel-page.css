@@ -1337,6 +1337,11 @@
 		white-space: nowrap;
 	}
 
+	.vessel-item-copy .vessel-item-identity {
+		color: #60a5fa;
+		font-variant-numeric: tabular-nums;
+	}
+
 	.active-check {
 		color: #60a5fa;
 		font-size: 11px;

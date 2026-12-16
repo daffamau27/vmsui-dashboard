@@ -549,9 +549,67 @@ window.fetch = (input, init) => {
 	if (url.includes('/users/my-vessels'))
 		return jsonResponse({
 			data: [
-				{ vesselId: 101, vesselName: 'MV Nusantara Jaya' },
-				{ vesselId: 102, vesselName: 'MT Samudra Biru' },
-				{ vesselId: 103, vesselName: 'MV Bahari Indah' }
+				{
+					vesselId: 101,
+					vesselName: 'MV Nusantara Jaya',
+					mmsi: '525005125',
+					imo: '9321483',
+					type: 'Tugboat'
+				},
+				{
+					vesselId: 102,
+					vesselName: 'MT Samudra Biru',
+					mmsi: '525003111',
+					imo: null,
+					type: 'Tugboat - Ballast'
+				},
+				{
+					vesselId: 103,
+					vesselName: 'MV Bahari Indah',
+					mmsi: null,
+					imo: null,
+					type: 'Crewboat'
+				}
+			]
+		});
+	if (url.includes('/ais/non-vms/fleet/vessels'))
+		return jsonResponse({
+			status: 200,
+			message: 'Non-VMS AIS fleet vessels retrieved successfully',
+			data: [
+				{
+					id: 1,
+					vesselName: 'MV SINAR BAHARI',
+					mmsi: '525333333',
+					imo: '9321483',
+					latitude: -7.20208,
+					longitude: 112.72234,
+					speed: 7.45,
+					heading: 142.3,
+					lastUpdated: '09/12/2026 15:00:00 (UTC+7)'
+				},
+				{
+					id: 5,
+					vesselName: 'MT SAMUDRA LESTARI',
+					mmsi: '525444444',
+					imo: '9421572',
+					latitude: -5.1421,
+					longitude: 119.4532,
+					speed: 3.12,
+					heading: 65.5,
+					lastUpdated: '09/12/2026 14:52:10 (UTC+7)'
+				},
+				{
+					id: 12,
+					vesselName: 'MV BAHARI INDAH',
+					mmsi: '525555555',
+					imo: '',
+					latitude: -3.9876,
+					longitude: 116.2345,
+					speed: 0,
+					heading: 0,
+					lastUpdated: '09/12/2026 13:05:44 (UTC+7)'
+				}
 			]
 		});
 	if (/\/fleet\/vessels\/\d+(\?|$)/.test(url))
@@ -637,6 +695,44 @@ window.fetch = (input, init) => {
 	if (/\/users\/\d+(\?|$)/.test(url)) return jsonResponse({ data: adminMock.users[0] });
 	if (url.includes('/vessels/available-features'))
 		return jsonResponse({ data: adminMock.vesselFeatures });
+	if (url.includes('/ais/non-vms/vessels'))
+		return jsonResponse({
+			status: 200,
+			message: 'Non-VMS AIS vessels retrieved successfully',
+			data: {
+				items: [
+					{
+						id: 1,
+						vesselName: 'MV SINAR BAHARI',
+						mmsi: '525333333',
+						imo: '9321483',
+						recordedAt: '2026-12-09T08:01:00.000Z'
+					},
+					{
+						id: 2,
+						vesselName: 'MT SAMUDRA LESTARI',
+						mmsi: '525444444',
+						imo: '9421572',
+						recordedAt: '2026-12-09T09:15:00.000Z'
+					},
+					{
+						id: 3,
+						vesselName: 'MV BAHARI INDAH',
+						mmsi: '525555555',
+						imo: '',
+						recordedAt: '2026-12-10T02:30:00.000Z'
+					}
+				],
+				pagination: {
+					page: 1,
+					pageSize: 20,
+					totalItems: 3,
+					totalPages: 1,
+					hasNext: false,
+					hasPrevious: false
+				}
+			}
+		});
 	if (/\/vessels(\?|$)/.test(url)) return jsonResponse({ data: adminMock.vessels });
 	if (url.includes('/engine-curves/vessels/102'))
 		return jsonResponse({ data: dailyReportEngineCurves });

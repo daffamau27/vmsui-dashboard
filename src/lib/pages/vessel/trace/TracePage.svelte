@@ -13,6 +13,8 @@
 		getVesselTrace,
 		getVesselTraceMarkRecords
 	} from '$lib/api/traceApi.js';
+	import { getVmsVesselAisTrackApi } from '$lib/api/aisApi.js';
+	import { mergeAisTracePoints } from '$lib/utils/traceAisPoints.js';
 	import { fade, scale } from 'svelte/transition';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { getAutoTimezoneLabelFromSources } from '$lib/utils/autoTimezoneLabel.js';
@@ -34,6 +36,13 @@
 	} from '$lib/utils/traceCctvBuffer.js';
 	import { createSnapshotImageBuffer } from '$lib/utils/snapshotImageBuffer.js';
 	import { getTimelinePointerRatio, getTimelineTimestampAtRatio } from '$lib/utils/traceTimeline.js';
+	import {
+		buildTraceMarkTypeOptions,
+		filterTraceMarkRecords,
+		getTraceMarkCameraKey,
+		getTraceMarkType,
+		getTraceMarkTypeLabel
+	} from '$lib/utils/traceMarkFilters.js';
 	import { currentUser } from '$lib/stores/authStore.js';
 
 	let { active = false, autoLoad = false } = $props();
@@ -73,6 +82,9 @@
 	let loading = $state(false);
 	let error = $state('');
 	let traceData = $state(null);
+	let aisTrackData = $state(/** @type {any} */ (null));
+	let aisTrackError = $state('');
+	let aisTrackRequestId = 0;
 
 	let isPlaying = $state(false);
 	let activeIndex = $state(0);
@@ -134,6 +146,8 @@
 	let traceMarks = $state([]);
 	let traceMarksError = $state('');
 	let selectedTraceMarkCameraKeys = $state([]);
+	/** @type {string[]} */
+	let selectedTraceMarkTypes = $state([]);
 	let activeTraceMarkKey = $state('');
 	let traceMarkRequestId = 0;
 	let motionVideoOpen = $state(false);
@@ -149,6 +163,8 @@
 	const MAX_TRACE_POINT_JUMP_NM = 1000;
 	const MAX_TRACE_POINT_SPEED_KN = 80;
 	const MAX_TIMELINE_TRACE_MARKS = 24;
+	// The AIS track endpoint rejects ranges longer than 31 days (400).
+	const AIS_MAX_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
 	const TRACE_DEBUG = false;
 	const TRACE_MARK_CAMERA_COLORS = [
 		{ pin: '#f97316', hover: '#fb923c', soft: 'rgba(249, 115, 22, 0.14)' },
@@ -438,6 +454,8 @@
 						id,
 						cameraName,
 						cameraToken,
+						type: getTraceMarkType(recording),
+						typeLabel: getTraceMarkTypeLabel(getTraceMarkType(recording)),
 						timestampMs,
 						startedAt,
 						startedAtText: startedAt ? formatDateTime(startedAt) : formatTimestampMs(timestampMs),
@@ -532,11 +550,6 @@
 		}
 
 		return `${formatTimestampMs(firstTimestampMs)} - ${formatTimestampMs(lastTimestampMs)}`;
-	}
-
-	/** @param {any} recording */
-	function getTraceMarkCameraKey(recording) {
-		return String(recording?.cameraToken || recording?.cameraName || '').trim();
 	}
 
 	/** @param {number} index */
@@ -679,6 +692,23 @@
 
 	function toggleAllTraceMarkCameras(checked, options) {
 		selectedTraceMarkCameraKeys = checked ? options.map((option) => option.key) : [];
+		activeTraceMarkKey = '';
+	}
+
+	/**
+	 * @param {string} type
+	 * @param {boolean} checked
+	 */
+	function toggleTraceMarkType(type, checked) {
+		selectedTraceMarkTypes = checked
+			? Array.from(new Set([...selectedTraceMarkTypes, type]))
+			: selectedTraceMarkTypes.filter((key) => key !== type);
+		activeTraceMarkKey = '';
+	}
+
+	/** @param {boolean} checked */
+	function toggleAllTraceMarkTypes(checked) {
+		selectedTraceMarkTypes = checked ? traceMarkTypeOptions.map((option) => option.key) : [];
 		activeTraceMarkKey = '';
 	}
 
@@ -1052,6 +1082,7 @@
 					key: `time|${timestampMs}`,
 					type: 'time',
 					hasTrace: false,
+					hasAis: false,
 					hasCctv: false,
 					timestampMs,
 					traceIndex: -1,
@@ -1072,6 +1103,7 @@
 			if (!event) return;
 
 			event.hasTrace = true;
+			if (point?.positionSource === 'AIS') event.hasAis = true;
 			event.traceIndex = index;
 			event.label = point?.timestamp ? formatDateTime(point.timestamp) : event.label;
 		});
@@ -1098,7 +1130,7 @@
 				const cameraNames = Array.from(event.cameraNames);
 				const sourceParts = [];
 
-				if (event.hasTrace) sourceParts.push('Trace');
+				if (event.hasTrace) sourceParts.push(event.hasAis ? 'Trace • AIS' : 'Trace');
 				if (event.hasCctv) {
 					sourceParts.push(
 						cameraNames.length === 1
@@ -1699,7 +1731,11 @@
 		return formatDateTime(timestampRaw);
 	}
 
-	function getTracePoints(data) {
+	/**
+	 * @param {any} data GPS trace payload
+	 * @param {Array<any>} [aisPoints] AIS track points for the same date-time range
+	 */
+	function getTracePoints(data, aisPoints = []) {
 		const candidates = getTraceCandidates(data);
 
 		if (!Array.isArray(candidates)) {
@@ -1786,7 +1822,16 @@
 				);
 			});
 
-		const resolvedPoints = carryForwardTraceValues(sanitizeTracePositions(points));
+		// AIS samples join before sanitizing so they are numbered, jump-checked and
+		// carried forward with the GPS telemetry they supplement.
+		const mergedPoints = mergeAisTracePoints(points, aisPoints, {
+			timezone: displayTimezone,
+			aisTimezone: aisTrackData?.timezone || displayTimezone,
+			start: getRangeTimestampMs(startDateTime),
+			end: getRangeTimestampMs(endDateTime)
+		}).map((point, index) => ({ ...point, index, rawIndex: index }));
+
+		const resolvedPoints = carryForwardTraceValues(sanitizeTracePositions(mergedPoints));
 
 		traceDebug('[TRACE_POINTS_PARSED]', resolvedPoints.length, resolvedPoints.slice(0, 3));
 
@@ -1826,14 +1871,14 @@
 		});
 	}
 
-	let tracePoints = $derived(getTracePoints(traceData));
+	let tracePoints = $derived(getTracePoints(traceData, aisTrackData?.points));
 	let timelineEvents = $derived(buildMergedTimelineEvents(tracePoints, cctvItems));
 	let timelineBounds = $derived(getTimelineBounds(timelineEvents));
 	let traceMarkCameraOptions = $derived(buildTraceMarkCameraOptions(traceMarks));
+	let traceMarkTypeOptions = $derived(buildTraceMarkTypeOptions(traceMarks));
 	let traceMarkCameraColorMap = $derived(buildTraceMarkCameraColorMap(traceMarkCameraOptions));
 	let filteredTraceMarks = $derived(
-		traceMarks
-			.filter((recording) => selectedTraceMarkCameraKeys.includes(getTraceMarkCameraKey(recording)))
+		filterTraceMarkRecords(traceMarks, selectedTraceMarkCameraKeys, selectedTraceMarkTypes)
 			.map((recording) => ({
 				...recording,
 				startedAtText: formatDateTime(recording.startedAt || recording.timestampMs),
@@ -2009,6 +2054,35 @@
 		{ key: 'points', label: 'Points', value: tracePoints.length }
 	]);
 
+	/**
+	 * Historical AIS playback path for the selected range. The endpoint rejects
+	 * ranges over 31 days and future starts, so those requests are skipped instead
+	 * of surfacing a 400. Failures stay non-fatal: the GPS trace keeps working for
+	 * users without AIS access.
+	 */
+	function loadAisTrack({ requestId, startMs, endMs, start, end }) {
+		if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return Promise.resolve(null);
+		if (endMs - startMs > AIS_MAX_RANGE_MS || startMs > Date.now()) {
+			traceDebug('[VESSEL_TRACE_AIS_TRACK_SKIPPED]', { startMs, endMs });
+			return Promise.resolve(null);
+		}
+
+		return getVmsVesselAisTrackApi({
+			vesselId: Number($selectedVesselId),
+			start,
+			end,
+			timezoneMode,
+			timezoneOffset: timezoneMode === 'manual' ? timezoneOffset : ''
+		}).catch((aisErr) => {
+			console.warn('[VESSEL_TRACE_AIS_TRACK_ERROR]', aisErr);
+			// A superseded request must not report against the range loaded now.
+			if (requestId === aisTrackRequestId) {
+				aisTrackError = aisErr?.message || '';
+			}
+			return null;
+		});
+	}
+
 	async function loadTrace() {
 		stopPlayback('load-trace');
 		if (motionVideoOpen) closeMotionVideo();
@@ -2016,6 +2090,8 @@
 		if (!startDateTime || !endDateTime) {
 			error = 'Please choose a start and end time first.';
 			traceData = null;
+			aisTrackData = null;
+			aisTrackError = '';
 			hasLoadedDateRange = false;
 			activePlaybackTimestampMs = NaN;
 			cctvItems = [];
@@ -2030,8 +2106,10 @@
 			traceMarks = [];
 			traceMarksError = '';
 			selectedTraceMarkCameraKeys = [];
+			selectedTraceMarkTypes = [];
 			activeTraceMarkKey = '';
 			traceMarkRequestId += 1;
+			aisTrackRequestId += 1;
 			return;
 		}
 
@@ -2044,6 +2122,8 @@
 					? 'Please enter valid Start and End dates with a 4-digit year.'
 					: 'End time must be later than start time.';
 			traceData = null;
+			aisTrackData = null;
+			aisTrackError = '';
 			hasLoadedDateRange = false;
 			activePlaybackTimestampMs = NaN;
 			cctvItems = [];
@@ -2058,14 +2138,18 @@
 			traceMarks = [];
 			traceMarksError = '';
 			selectedTraceMarkCameraKeys = [];
+			selectedTraceMarkTypes = [];
 			activeTraceMarkKey = '';
 			traceMarkRequestId += 1;
+			aisTrackRequestId += 1;
 			return;
 		}
 
 		if (!$selectedVesselId) {
 			error = 'No vessel has been selected from Fleet View.';
 			traceData = null;
+			aisTrackData = null;
+			aisTrackError = '';
 			hasLoadedDateRange = false;
 			activePlaybackTimestampMs = NaN;
 			cctvItems = [];
@@ -2080,20 +2164,25 @@
 			traceMarks = [];
 			traceMarksError = '';
 			selectedTraceMarkCameraKeys = [];
+			selectedTraceMarkTypes = [];
 			activeTraceMarkKey = '';
 			traceMarkRequestId += 1;
+			aisTrackRequestId += 1;
 			return;
 		}
 
 		loading = true;
 		error = '';
+		aisTrackError = '';
 		cctvSnapshotsError = '';
 		cctvSnapshotRequestId += 1;
 		traceMarks = [];
 		traceMarksError = '';
 		selectedTraceMarkCameraKeys = [];
+		selectedTraceMarkTypes = [];
 		activeTraceMarkKey = '';
 		const markRequestId = ++traceMarkRequestId;
+		const aisRequestId = ++aisTrackRequestId;
 
 		try {
 			loadedTimezone = timezoneMode === 'manual' ? timezoneOffset : autoTimezoneLabel;
@@ -2114,7 +2203,7 @@
 				pageSize: CCTV_SNAPSHOT_PAGE_SIZE
 			});
 
-			const [result] = await Promise.all([
+			const [result, , , aisTrack] = await Promise.all([
 				getVesselTrace({
 					vesselId: $selectedVesselId,
 					start: traceStart,
@@ -2148,6 +2237,9 @@
 						selectedTraceMarkCameraKeys = buildTraceMarkCameraOptions(normalizedMarks).map(
 							(option) => option.key
 						);
+						selectedTraceMarkTypes = buildTraceMarkTypeOptions(normalizedMarks).map(
+							(option) => option.key
+						);
 						return markResult;
 					})
 					.catch((markError) => {
@@ -2155,17 +2247,31 @@
 						console.error('[VESSEL_TRACE_MARK_RECORDS_ERROR]', markError);
 						traceMarks = [];
 						selectedTraceMarkCameraKeys = [];
+						selectedTraceMarkTypes = [];
 						traceMarksError = markError?.message || 'Failed to load CCTV motion marks.';
 						return null;
-					})
+					}),
+				loadAisTrack({
+					requestId: aisRequestId,
+					startMs,
+					endMs,
+					start: traceStart,
+					end: traceEnd
+				})
 			]);
 
 			traceData = result;
+			aisTrackData = aisTrack ?? null;
+			traceDebug('[VESSEL_TRACE_AIS_TRACK_RESULT]', {
+				loaded: Boolean(aisTrackData),
+				points: aisTrackData?.points?.length ?? 0,
+				error: aisTrackError
+			});
 			hasLoadedDateRange = true;
 			activeIndex = 0;
 			playbackRenderTick += 1;
 
-			const parsedTracePoints = getTracePoints(result);
+			const parsedTracePoints = getTracePoints(result, aisTrackData?.points);
 			const parsedTimelineEvents = buildMergedTimelineEvents(parsedTracePoints, cctvItems);
 			activePlaybackTimestampMs = parsedTimelineEvents[0]?.timestampMs ?? NaN;
 			const firstCctvEvent = parsedTimelineEvents.find((event) => event.hasCctv);
@@ -2211,6 +2317,8 @@
 			console.error('[VESSEL_TRACE_ERROR]', err);
 			error = err?.message || 'Failed to load vessel trace.';
 			traceData = null;
+			aisTrackData = null;
+			aisTrackError = '';
 			hasLoadedDateRange = false;
 			activePlaybackTimestampMs = NaN;
 			cctvItems = [];
@@ -2221,6 +2329,7 @@
 			cctvSnapshotPageRequests.clear();
 			traceMarks = [];
 			selectedTraceMarkCameraKeys = [];
+			selectedTraceMarkTypes = [];
 			activeTraceMarkKey = '';
 		} finally {
 			loading = false;
@@ -2614,7 +2723,9 @@
 
 	function handleTraceWindowKeydown(event) {
 		if (event.key !== 'Escape') return;
-		document.querySelector('.timeline-camera-filter[open]')?.removeAttribute('open');
+		document.querySelectorAll('.timeline-camera-filter[open]').forEach((filter) => {
+			filter.removeAttribute('open');
+		});
 
 		if (motionVideoOpen) {
 			closeMotionVideo();
@@ -2630,9 +2741,9 @@
 	}
 
 	function handleTraceWindowClick(event) {
-		if (!event?.target?.closest?.('.timeline-camera-filter')) {
-			document.querySelector('.timeline-camera-filter[open]')?.removeAttribute('open');
-		}
+		document.querySelectorAll('.timeline-camera-filter[open]').forEach((filter) => {
+			if (!filter.contains(event?.target)) filter.removeAttribute('open');
+		});
 
 		if (event?.target?.closest?.('.timeline-mark-popup, .timeline-mark-trigger')) return;
 		if (!motionVideoOpen) activeTraceMarkKey = '';
@@ -2924,6 +3035,7 @@
 							!isValidTraceCoordinate(vesselInfo.latitude, vesselInfo.longitude)
 						)}
 						usingPreviousPosition={activePoint.isPositionCarriedForward}
+						usingAisPosition={activePoint.positionSource === 'AIS'}
 						isFullscreen={isTraceFullscreen}
 						onToggleFullscreen={toggleTraceFullscreen}
 					/>
@@ -2943,6 +3055,8 @@
 						activeMarkKey={activeTraceMarkKey}
 						cameraOptions={traceMarkCameraOptions}
 						selectedCameraKeys={selectedTraceMarkCameraKeys}
+						recordTypeOptions={traceMarkTypeOptions}
+						selectedRecordTypes={selectedTraceMarkTypes}
 						showCameraFilter={showCctvTimeline}
 						showCameraMarks={showCctvTimeline}
 						progress={timelineProgress}
@@ -2964,6 +3078,8 @@
 						onToggleAllCameras={(checked) =>
 							toggleAllTraceMarkCameras(checked, traceMarkCameraOptions)}
 						onToggleCamera={toggleTraceMarkCamera}
+						onToggleAllRecordTypes={toggleAllTraceMarkTypes}
+						onToggleRecordType={toggleTraceMarkType}
 					/>
 
 					<TraceData cards={traceInfoCards} rpmEntries={traceRpmCards} />

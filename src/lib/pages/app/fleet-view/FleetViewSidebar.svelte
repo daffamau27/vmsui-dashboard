@@ -1,6 +1,7 @@
 <script>
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import FleetViewSidebarHeader from './FleetViewSidebarHeader.svelte';
+	import { getVesselIdentity } from '$lib/utils/vesselIdentity.js';
 	import {
 		formatLastUpdated,
 		getTelemetryUtcLabel,
@@ -55,6 +56,7 @@
 			<LoadingSkeleton label="Loading fleet vessels" variant="fleet-list" rows={7} compact />
 		{:else}
 			{#each vessels as vessel (vessel.id)}
+				{@const identity = getVesselIdentity(vessel)}
 				<article
 					data-vessel-id={String(vessel.id)}
 					class:selected-card={String(selectedId) === String(vessel.id)}

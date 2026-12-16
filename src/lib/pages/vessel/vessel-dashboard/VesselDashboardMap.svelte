@@ -6,8 +6,8 @@
 		canViewMap = true,
 		vesselInfo = {},
 		zones = [],
-		showWindParticles = $bindable(true),
-		showCurrentParticles = $bindable(true),
+		showWindParticles = $bindable(false),
+		showCurrentParticles = $bindable(false),
 		mapContainer = $bindable(null)
 	} = $props();
 </script>

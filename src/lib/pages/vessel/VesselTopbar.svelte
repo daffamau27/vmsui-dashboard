@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import LoadingSkeleton from '$lib/components/LoadingSkeleton.svelte';
 	import { getVesselPath } from '$lib/utils/appRoutes.js';
+	import { getVesselIdentity as getVesselIdentityDefault } from '$lib/utils/vesselIdentity.js';
 
 	let {
 		activeLabel = '-',
@@ -23,6 +24,7 @@
 		filteredVessels = [],
 		vesselLoading = false,
 		vesselError = '',
+		getVesselIdentity = getVesselIdentityDefault,
 		menuOpen = $bindable(false),
 		vesselDropdownOpen = $bindable(false),
 		vesselSearch = $bindable(''),
@@ -254,6 +256,7 @@
 						<div class="vessel-state">No vessel found.</div>
 					{:else}
 						{#each filteredVessels as vessel, index (vessel.id ?? vessel.vesselId ?? index)}
+							{@const identity = getVesselIdentity?.(vessel)}
 							<button
 								type="button"
 								class="vessel-item"
@@ -271,6 +274,7 @@
 									<strong>{vessel.vesselName || vessel.name}</strong>
 									<small>{vessel.companyName || vessel.deviceName || 'Vessel monitoring'}</small>
 									<small>Vessel Type: {vessel.type || '-'}</small>
+									<small class="vessel-item-identity">{identity.label}: {identity.value}</small>
 								</span>
 								{#if Number(selectedVesselId) === Number(vessel.id)}
 									<span class="active-check">✓</span>

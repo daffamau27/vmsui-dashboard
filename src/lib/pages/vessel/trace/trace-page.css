@@ -493,6 +493,64 @@
 		overflow-y: auto;
 	}
 
+	.cctv-thumbnail-row.is-carousel {
+		display: flex;
+		min-width: 0;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scroll-snap-type: x mandatory;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+		scrollbar-color: var(--color-border, #334155) transparent;
+	}
+
+	.cctv-thumbnail-row.is-carousel .cctv-camera-thumb {
+		flex: 0 0 calc((100% - 12px) / 3);
+		scroll-snap-align: start;
+	}
+
+	.cctv-carousel-controls {
+		flex: 0 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		color: var(--text-secondary, #94a3b8);
+		font-size: 11px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cctv-carousel-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 1px solid var(--color-border, #334155);
+		border-radius: 8px;
+		color: var(--text-primary, #e2e8f0);
+		background: var(--color-elevated, #1e293b);
+		cursor: pointer;
+	}
+
+	.cctv-carousel-button:hover:not(:disabled) {
+		border-color: #60a5fa;
+		color: #60a5fa;
+	}
+
+	.cctv-carousel-button:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.cctv-carousel-button:focus-visible,
+	.cctv-thumbnail-row.is-carousel .cctv-camera-thumb:focus-visible {
+		outline: 2px solid #60a5fa;
+		outline-offset: -2px;
+	}
+
 	.cctv-camera-panel {
 		min-width: 0;
 		width: 100%;
@@ -970,7 +1028,7 @@
 	}
 
 	.playback-card.has-camera-filter {
-		grid-template-columns: auto minmax(0, 1fr) 140px 190px;
+		grid-template-columns: auto minmax(0, 1fr) 220px 190px;
 	}
 
 	.playback-controls {
@@ -1472,8 +1530,8 @@
 
 	.timeline-camera-filter {
 		position: relative;
-		width: 210px;
-		max-width: 100%;
+		width: 100%;
+		max-width: 300px;
 		min-width: 0;
 		justify-self: start;
 	}
@@ -1521,6 +1579,8 @@
 	}
 
 	.timeline-camera-filter summary strong {
+		min-width: 0;
+		max-width: 100%;
 		justify-self: end;
 		padding: 2px 6px;
 		overflow: hidden;
@@ -1550,8 +1610,8 @@
 		right: 0;
 		bottom: calc(100% + 7px);
 		z-index: 20;
-		width: min(210px, calc(100vw - 32px));
-		max-height: 240px;
+		width: min(300px, calc(100vw - 48px));
+		max-height: min(360px, 50dvh);
 		padding: 7px;
 		display: grid;
 		gap: 3px;
@@ -1562,6 +1622,36 @@
 		background: #101827;
 		box-shadow: 0 14px 30px rgba(15, 23, 42, 0.38);
 		box-sizing: border-box;
+	}
+
+	.timeline-filter-section {
+		min-width: 0;
+		margin: 0;
+		padding: 4px 0;
+		border: 0;
+	}
+
+	.timeline-filter-section + .timeline-filter-section {
+		margin-top: 10px;
+	}
+
+	.timeline-filter-section legend {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		padding: 4px 8px;
+		color: var(--text-secondary);
+		font-size: 10px;
+		font-weight: 850;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.timeline-filter-section legend small {
+		color: #93c5fd;
+		font-size: 10px;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.timeline-camera-option {
@@ -2175,7 +2265,7 @@
 			grid-row: 2;
 		}
 
-		.timeline-camera-filter {
+		.timeline-record-filters {
 			grid-column: 1 / -1;
 			grid-row: 3;
 		}
@@ -2229,7 +2319,7 @@
 
 		.playback-controls,
 		.timeline-shell,
-		.timeline-camera-filter,
+		.timeline-record-filters,
 		.timeline-time {
 			grid-column: 1;
 		}
@@ -2267,7 +2357,7 @@
 			grid-row: 2;
 		}
 
-		.timeline-camera-filter {
+		.timeline-record-filters {
 			grid-row: 3;
 			width: 100%;
 			max-width: 100%;
@@ -2388,7 +2478,7 @@
 		}
 
 		.timeline-camera-filter-options {
-			width: 100%;
+			width: min(300px, calc(100vw - 48px));
 		}
 
 		.timeline-camera-option {
@@ -3072,7 +3162,7 @@
 			grid-row: 2;
 		}
 
-		&.trace-fullscreen .timeline-camera-filter {
+		&.trace-fullscreen .timeline-record-filters {
 			grid-column: 1 / -1;
 			grid-row: 3;
 		}

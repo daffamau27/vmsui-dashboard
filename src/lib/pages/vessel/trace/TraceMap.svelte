@@ -13,6 +13,7 @@
 		renderTick = 0,
 		gpsUnavailable = false,
 		usingPreviousPosition = false,
+		usingAisPosition = false,
 		isFullscreen = false,
 		onToggleFullscreen = null
 	} = $props();
@@ -44,6 +45,9 @@
 						<span> · GPS unavailable at this time</span>
 					{:else if usingPreviousPosition}
 						<span> · Using previous GPS position</span>
+					{/if}
+					{#if usingAisPosition}
+						<span> · AIS position</span>
 					{/if}
 				</div>
 			</div>

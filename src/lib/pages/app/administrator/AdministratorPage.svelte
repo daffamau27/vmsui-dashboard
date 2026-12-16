@@ -65,6 +65,7 @@
 		deleteUserSessionAdminApi,
 		exportGlobalAuditLogsCsvAdminApi
 	} from '$lib/api/administratorApi.js';
+	import { getNonVmsAisVesselsApi } from '$lib/api/aisApi.js';
 
 	let bootLoading = true;
 	let usersLoading = false;
@@ -2042,6 +2043,25 @@
 	let assetOptions = [];
 	let vesselOptions = [];
 
+	let aisVesselOptions = /** @type {any[]} */ ([]);
+	let aisVesselsLoading = false;
+	let aisVesselsError = '';
+	let aisVesselPagination = {
+		page: 1,
+		pageSize: 20,
+		totalItems: 0,
+		totalPages: 1,
+		hasNext: false,
+		hasPrevious: false
+	};
+	let searchAisVessel = '';
+	let aisVesselRequestId = 0;
+	let aisListAttempted = false;
+	let aisSearchDebounceTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+	let nearestVmsVesselId = '';
+	let nearestVmsSearch = '';
+	let nearestVmsDropdownOpen = false;
+
 	let selectedUser = null;
 	let mode = 'create';
 
@@ -2061,6 +2081,7 @@
 
 			assetAccessMode: 'all',
 			vesselAccessMode: 'all',
+			aisVesselAccessMode: 'all',
 			permissionAccessMode: 'selected',
 
 			assetIdsText: '',
@@ -2068,6 +2089,7 @@
 
 			selectedAssetIds: [],
 			selectedVesselIds: /** @type {any[]} */ ([]),
+			selectedAisVesselIds: /** @type {number[]} */ ([]),
 			selectedPermissions: [],
 
 			// vesselId -> 'YYYY-MM-DD'
@@ -2157,6 +2179,26 @@
 	$: vesselCompanyGroups = groupAccessOptions(vesselOptions, companies, vesselAccessKeyword);
 	$: filteredAssetOptions = assetCompanyGroups.flatMap((group) => group.visibleOptions);
 	$: filteredVesselOptions = vesselCompanyGroups.flatMap((group) => group.visibleOptions);
+
+	$: selectedNearestVmsVessel = nearestVmsVesselId
+		? vessels.find((vessel) => String(vessel?.id) === String(nearestVmsVesselId)) || null
+		: null;
+
+	$: nearestVmsKeyword = nearestVmsSearch.trim().toLowerCase();
+
+	$: nearestVmsOptions = sortByAlpha(vessels, getVesselDisplayName, getVesselCompanyLabel).filter(
+		(vessel) => {
+			if (!nearestVmsKeyword) return true;
+
+			return matchesSearch(nearestVmsKeyword, [
+				vessel?.vesselName,
+				vessel?.vessel_name,
+				vessel?.name,
+				vessel?.deviceName,
+				vessel?.deviceId
+			]);
+		}
+	);
 
 	$: activeUsers = users.filter((user) => !user.deletedAt).length;
 	$: inactiveUsers = users.filter((user) => user.deletedAt).length;
@@ -2332,6 +2374,146 @@
 		} finally {
 			vesselsLoading = false;
 		}
+	}
+
+	async function loadAisVessels(page = 1) {
+		const requestId = ++aisVesselRequestId;
+
+		aisListAttempted = true;
+		aisVesselsLoading = true;
+		aisVesselsError = '';
+
+		try {
+			const data = await getNonVmsAisVesselsApi({
+				search: searchAisVessel.trim(),
+				nearestVmsVesselId: nearestVmsVesselId === '' ? '' : Number(nearestVmsVesselId),
+				page,
+				pageSize: aisVesselPagination.pageSize || 20,
+				sortBy: 'id',
+				sortOrder: 'asc'
+			});
+
+			if (requestId !== aisVesselRequestId) return;
+
+			const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+			const pagination = data?.pagination || {};
+			const resolvedPage = Number(pagination.page) || page || 1;
+			const resolvedPageSize = Number(pagination.pageSize) || aisVesselPagination.pageSize || 20;
+			const resolvedTotalItems = Number.isFinite(Number(pagination.totalItems))
+				? Number(pagination.totalItems)
+				: items.length;
+			const resolvedTotalPages =
+				Number(pagination.totalPages) ||
+				Math.max(1, Math.ceil(resolvedTotalItems / resolvedPageSize));
+
+			aisVesselOptions = items;
+			aisVesselPagination = {
+				page: resolvedPage,
+				pageSize: resolvedPageSize,
+				totalItems: resolvedTotalItems,
+				totalPages: resolvedTotalPages,
+				hasNext:
+					typeof pagination.hasNext === 'boolean'
+						? pagination.hasNext
+						: resolvedPage < resolvedTotalPages,
+				hasPrevious:
+					typeof pagination.hasPrevious === 'boolean' ? pagination.hasPrevious : resolvedPage > 1
+			};
+		} catch (error) {
+			if (requestId !== aisVesselRequestId) return;
+
+			aisVesselOptions = [];
+			aisVesselsError = /** @type {any} */ (error).message || 'Failed to load AIS vessels.';
+		} finally {
+			if (requestId === aisVesselRequestId) {
+				aisVesselsLoading = false;
+			}
+		}
+	}
+
+	/** @param {Event} event */
+	function handleAisAccessModeChange(event) {
+		const value = /** @type {HTMLSelectElement} */ (event.currentTarget).value;
+
+		if (value === 'selected' && !aisListAttempted) {
+			loadAisVessels(1);
+		}
+	}
+
+	function scheduleAisSearchReload() {
+		if (aisSearchDebounceTimer) clearTimeout(aisSearchDebounceTimer);
+
+		aisSearchDebounceTimer = setTimeout(() => {
+			aisSearchDebounceTimer = null;
+
+			if (form.aisVesselAccessMode !== 'selected') return;
+
+			loadAisVessels(1);
+		}, 300);
+	}
+
+	/** @param {number} page */
+	function goToAisVesselPage(page) {
+		const target = Math.min(Math.max(1, page || 1), aisVesselPagination.totalPages || 1);
+
+		if (target === aisVesselPagination.page || aisVesselsLoading) return;
+
+		loadAisVessels(target);
+	}
+
+	/** @param {any} vessel */
+	function selectNearestVmsVessel(vessel) {
+		const nextId = String(vessel?.id ?? '');
+
+		nearestVmsDropdownOpen = false;
+		nearestVmsSearch = '';
+
+		if (!nextId || nextId === nearestVmsVesselId) return;
+
+		nearestVmsVesselId = nextId;
+
+		if (form.aisVesselAccessMode === 'selected') {
+			loadAisVessels(1);
+		}
+	}
+
+	function clearNearestVmsVessel() {
+		const hadFilter = Boolean(nearestVmsVesselId);
+
+		nearestVmsDropdownOpen = false;
+		nearestVmsSearch = '';
+
+		if (!hadFilter) return;
+
+		nearestVmsVesselId = '';
+
+		if (form.aisVesselAccessMode === 'selected') {
+			loadAisVessels(1);
+		}
+	}
+
+	function resetAisAccessState() {
+		if (aisSearchDebounceTimer) {
+			clearTimeout(aisSearchDebounceTimer);
+			aisSearchDebounceTimer = null;
+		}
+
+		aisVesselRequestId += 1;
+		aisVesselsLoading = false;
+		aisVesselsError = '';
+		aisListAttempted = false;
+		searchAisVessel = '';
+		nearestVmsVesselId = '';
+		nearestVmsSearch = '';
+		nearestVmsDropdownOpen = false;
+		aisVesselPagination = {
+			page: 1,
+			pageSize: 20,
+			totalItems: 0,
+			totalPages: 1,
+			hasNext: false,
+			hasPrevious: false
+		};
 	}
 
 	async function loadVesselFeatureCatalog() {
@@ -3383,10 +3565,11 @@
 
 	let copyAccessUserId = '';
 	let copyAccessLoading = false;
-	let copyAccessWhat = { permission: true, asset: true, vessel: true };
+	let copyAccessWhat = { permission: true, asset: true, vessel: true, ais: true };
 	let copyAccessSearch = '';
 	let copyAccessDropdownOpen = false;
 	let copyAccessDropdownElement = /** @type {HTMLElement | null} */ (null);
+	let nearestVmsDropdownElement = /** @type {HTMLElement | null} */ (null);
 
 	$: userCopyOptions = sortByAlpha(
 		users,
@@ -3410,8 +3593,9 @@
 		form = createEmptyForm();
 		searchUserAssetAccess = '';
 		searchUserVesselAccess = '';
+		resetAisAccessState();
 		copyAccessUserId = '';
-		copyAccessWhat = { permission: true, asset: true, vessel: true };
+		copyAccessWhat = { permission: true, asset: true, vessel: true, ais: true };
 		copyAccessSearch = '';
 		copyAccessDropdownOpen = false;
 		clearAlert();
@@ -3449,8 +3633,18 @@
 					: {}),
 				...(copyAccessWhat.vessel
 					? buildVesselAccessCopyPatch(detail?.vesselAccess)
+					: {}),
+				...(copyAccessWhat.ais
+					? {
+							aisVesselAccessMode: detail?.aisVesselAccess?.mode || 'all',
+							selectedAisVesselIds: extractIdsFromAccess(detail?.aisVesselAccess, 'vesselIds')
+						}
 					: {})
 			};
+
+			if (copyAccessWhat.ais && form.aisVesselAccessMode === 'selected' && !aisListAttempted) {
+				loadAisVessels(1);
+			}
 
 			showAlert(
 				'success',
@@ -3500,6 +3694,7 @@
 			mode = 'edit';
 			searchUserAssetAccess = '';
 			searchUserVesselAccess = '';
+			resetAisAccessState();
 
 			const assetIds = extractIdsFromAccess(detail?.assetAccess, 'assetIds');
 			const vesselEntries = extractVesselAccessEntries(detail?.vesselAccess);
@@ -3514,6 +3709,7 @@
 
 				assetAccessMode: detail?.assetAccess?.mode || 'all',
 				vesselAccessMode: detail?.vesselAccess?.mode || 'all',
+				aisVesselAccessMode: detail?.aisVesselAccess?.mode || 'all',
 				permissionAccessMode: detail?.permissionAccess?.mode || 'selected',
 
 				assetIdsText: idsToText(assetIds),
@@ -3521,6 +3717,7 @@
 
 				selectedAssetIds: assetIds,
 				selectedVesselIds: vesselIds,
+				selectedAisVesselIds: extractIdsFromAccess(detail?.aisVesselAccess, 'vesselIds'),
 				selectedPermissions: permissions,
 
 				vesselDateLimits: Object.fromEntries(
@@ -3529,6 +3726,10 @@
 						.map((entry) => [entry.id, entry.dateLimit])
 				)
 			};
+
+			if (form.aisVesselAccessMode === 'selected') {
+				loadAisVessels(1);
+			}
 		} catch (error) {
 			showAlert('error', error.message || 'Failed to load user details.');
 		} finally {
@@ -3560,6 +3761,20 @@
 			return payload;
 		}
 
+		if (kind === 'ais') {
+			const payload = { mode: form.aisVesselAccessMode };
+
+			if (form.aisVesselAccessMode === 'selected') {
+				payload.vesselIds = [
+					...new Set(
+						form.selectedAisVesselIds.map(Number).filter((id) => Number.isFinite(id) && id > 0)
+					)
+				];
+			}
+
+			return payload;
+		}
+
 		const payload = { mode: form.permissionAccessMode };
 
 		if (form.permissionAccessMode === 'selected') {
@@ -3581,6 +3796,10 @@
 			return 'Selected vessel access mode requires at least 1 vessel ID.';
 		}
 
+		if (form.aisVesselAccessMode === 'selected' && form.selectedAisVesselIds.length === 0) {
+			return 'Selected AIS access mode requires at least 1 AIS vessel.';
+		}
+
 		if (form.permissionAccessMode === 'selected' && form.selectedPermissions.length === 0) {
 			return 'Selected permission access mode requires at least 1 permission.';
 		}
@@ -3589,13 +3808,14 @@
 	}
 
 	function buildPayload() {
-		const payload = {
+		const payload = /** @type {any} */ ({
 			name: form.name.trim(),
 			username: form.username.trim(),
 			email: form.email.trim() || null,
 			vesselAccess: buildAccessPayload('vessel'),
+			aisVesselAccess: buildAccessPayload('ais'),
 			permissionAccess: buildAccessPayload('permission')
-		};
+		});
 
 		if (mode === 'edit') {
 			payload.assetAccess = buildAccessPayload('asset');
@@ -3762,6 +3982,21 @@
 				selectedVesselIds: ids,
 				vesselIdsText: idsToText(ids)
 			};
+
+			return;
+		}
+
+		if (type === 'ais') {
+			const ids = form.selectedAisVesselIds.map(Number);
+			const index = ids.indexOf(numericId);
+
+			if (index >= 0) ids.splice(index, 1);
+			else ids.push(numericId);
+
+			form = {
+				...form,
+				selectedAisVesselIds: ids
+			};
 		}
 	}
 
@@ -3817,6 +4052,11 @@
 		if (copyAccessDropdownOpen && !copyAccessDropdownElement?.contains(event.target)) {
 			copyAccessDropdownOpen = false;
 			copyAccessSearch = '';
+		}
+
+		if (nearestVmsDropdownOpen && !nearestVmsDropdownElement?.contains(event.target)) {
+			nearestVmsDropdownOpen = false;
+			nearestVmsSearch = '';
 		}
 	}
 
@@ -4290,6 +4530,15 @@
 											<span>Vessel</span>
 										</label>
 
+										<label class="copy-access-toggle">
+											<input
+												type="checkbox"
+												bind:checked={copyAccessWhat.ais}
+												disabled={copyAccessLoading}
+											/>
+											<span>AIS</span>
+										</label>
+
 										<button
 											type="button"
 											class="primary-button"
@@ -4496,6 +4745,185 @@
 										<div class="muted-box">The user will get access to all vessels.</div>
 									{/if}
 								</article>
+							</section>
+
+							<section class="access-card ais-access-card" aria-labelledby="ais-access-title">
+								<div class="access-head">
+									<div>
+										<h3 id="ais-access-title">AIS Access</h3>
+										<p>Restrict the user by discovered non-VMS AIS vessel.</p>
+									</div>
+
+									<select
+										bind:value={form.aisVesselAccessMode}
+										on:change={handleAisAccessModeChange}
+									>
+										<option value="all">All</option>
+										<option value="selected">Selected</option>
+									</select>
+								</div>
+
+								{#if form.aisVesselAccessMode === 'selected'}
+									<div class="access-search-row">
+										<input
+											type="search"
+											bind:value={searchAisVessel}
+											on:input={scheduleAisSearchReload}
+											placeholder="Search vessel name, MMSI, or IMO..."
+										/>
+										<span>{form.selectedAisVesselIds.length} selected</span>
+									</div>
+
+									<div class="ais-nearest-row">
+										<div class="engine-curve-vessel-dropdown" bind:this={nearestVmsDropdownElement}>
+											<button
+												type="button"
+												class="engine-curve-vessel-selector"
+												class:has-selection={Boolean(nearestVmsVesselId)}
+												on:click={(event) => {
+													event.stopPropagation();
+													closeVesselDateLimitPopup();
+													nearestVmsDropdownOpen = !nearestVmsDropdownOpen;
+												}}
+											>
+												<span class="selector-copy">
+													<strong>
+														{selectedNearestVmsVessel
+															? getVesselDisplayName(selectedNearestVmsVessel)
+															: nearestVmsVesselId
+																? `Vessel ${nearestVmsVesselId}`
+																: 'Nearest VMS vessel (all)'}
+													</strong>
+												</span>
+												<span class="selector-chevron">v</span>
+											</button>
+
+											{#if nearestVmsDropdownOpen}
+												<div class="engine-curve-vessel-menu">
+													<div class="engine-curve-vessel-search-box">
+														<input
+															type="search"
+															placeholder="Search VMS vessel name..."
+															aria-label="Search VMS vessel name"
+															bind:value={nearestVmsSearch}
+														/>
+														{#if nearestVmsSearch}
+															<button
+																type="button"
+																class="engine-curve-vessel-search-clear"
+																aria-label="Clear vessel search"
+																on:click={() => (nearestVmsSearch = '')}
+															>
+															</button>
+														{/if}
+													</div>
+
+													{#if nearestVmsOptions.length === 0}
+														<div class="engine-curve-vessel-state">No vessel found.</div>
+													{:else}
+														<div class="engine-curve-vessel-items">
+															{#each nearestVmsOptions as vessel (vessel.id)}
+																<button
+																	type="button"
+																	class="engine-curve-vessel-item"
+																	class:active-vessel={String(nearestVmsVesselId) ===
+																		String(vessel.id)}
+																	on:click={() => selectNearestVmsVessel(vessel)}
+																>
+																	<span class="vessel-item-copy">
+																		<strong>{getVesselDisplayName(vessel)}</strong>
+																		<small>ID {vessel.id}</small>
+																	</span>
+																</button>
+															{/each}
+														</div>
+													{/if}
+												</div>
+											{/if}
+										</div>
+
+										{#if nearestVmsVesselId}
+											<button
+												type="button"
+												class="ghost-button small"
+												on:click={clearNearestVmsVessel}
+											>
+												Clear
+											</button>
+										{/if}
+
+										<span class="ais-nearest-help">Filter AIS vessels by nearest VMS vessel</span>
+									</div>
+
+									{#if aisVesselsError}
+										<div class="muted-box ais-access-error" role="alert">
+											<p>{aisVesselsError}</p>
+											<button
+												type="button"
+												class="ghost-button small"
+												on:click={() => loadAisVessels(aisVesselPagination.page || 1)}
+												disabled={aisVesselsLoading}
+											>
+												{aisVesselsLoading ? 'Retrying...' : 'Retry'}
+											</button>
+										</div>
+									{:else if aisVesselsLoading && aisVesselOptions.length === 0}
+										<LoadingSkeleton label="Loading AIS vessels" variant="inline" compact />
+									{:else if aisVesselOptions.length === 0}
+										<div class="muted-box">No AIS vessel matches your search.</div>
+									{:else}
+										<div class="option-list ais-access-list">
+											{#each aisVesselOptions as aisVessel (aisVessel.id)}
+												<label class="option-chip">
+													<input
+														type="checkbox"
+														checked={form.selectedAisVesselIds.includes(Number(aisVessel.id))}
+														on:change={() => toggleId('ais', aisVessel.id)}
+													/>
+													<span>
+														<strong>{aisVessel.vesselName || `AIS Vessel ${aisVessel.id}`}</strong>
+														<small>
+															ID {aisVessel.id}{aisVessel.mmsi
+																? ` • MMSI ${aisVessel.mmsi}`
+																: ''}{aisVessel.imo ? ` • IMO ${aisVessel.imo}` : ''}
+														</small>
+													</span>
+												</label>
+											{/each}
+										</div>
+
+										<div class="global-audit-pagination ais-access-pagination">
+											<button
+												type="button"
+												class="ghost-button small"
+												on:click={() => goToAisVesselPage((aisVesselPagination.page || 1) - 1)}
+												disabled={!aisVesselPagination.hasPrevious || aisVesselsLoading}
+											>
+												Previous
+											</button>
+
+											<span>
+												Page {aisVesselPagination.page || 1} / {aisVesselPagination.totalPages || 1} ·
+												{aisVesselPagination.totalItems} vessel{aisVesselPagination.totalItems === 1
+													? ''
+													: 's'}{aisVesselsLoading ? ' · loading...' : ''}
+											</span>
+
+											<button
+												type="button"
+												class="ghost-button small"
+												on:click={() => goToAisVesselPage((aisVesselPagination.page || 1) + 1)}
+												disabled={!aisVesselPagination.hasNext || aisVesselsLoading}
+											>
+												Next
+											</button>
+										</div>
+									{/if}
+								{:else}
+									<div class="muted-box">
+										The user will get access to all discovered AIS vessels.
+									</div>
+								{/if}
 							</section>
 
 							<section class="permission-panel">

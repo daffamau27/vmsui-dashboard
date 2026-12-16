@@ -19,6 +19,8 @@
 		activeMarkKey = '',
 		cameraOptions = [],
 		selectedCameraKeys = [],
+		recordTypeOptions = [],
+		selectedRecordTypes = [],
 		progress = 0,
 		timelineStart = NaN,
 		timelineEnd = NaN,
@@ -38,7 +40,9 @@
 		onToggleMark,
 		onOpenRecording,
 		onToggleAllCameras,
-		onToggleCamera
+		onToggleCamera,
+		onToggleAllRecordTypes,
+		onToggleRecordType
 	} = $props();
 
 	const tooltipId = $props.id();
@@ -259,7 +263,7 @@
 		{/if}
 
 		{#if showCameraMarks}
-			<div class="timeline-mark-layer" aria-label="CCTV motion recording marks">
+			<div class="timeline-mark-layer" aria-label="CCTV recording marks">
 				{#each marks as mark (mark.key)}
 					<div
 						class="timeline-mark"
@@ -314,7 +318,7 @@
 												{#if recording.thumbnailUrl}
 													<img
 														src={recording.thumbnailUrl}
-														alt={`Motion thumbnail from ${recording.cameraName}`}
+														alt={`Recording thumbnail from ${recording.cameraName}`}
 														loading="lazy"
 														draggable="false"
 													/>
@@ -324,6 +328,7 @@
 											</span>
 											<span class="timeline-mark-copy">
 												<strong>{recording.cameraName}</strong>
+												{#if recording.typeLabel}<small>{recording.typeLabel}</small>{/if}
 												<small>{recording.startedAtText}</small>
 											</span>
 										</button>
@@ -339,38 +344,74 @@
 	</div>
 
 	{#if cameraOptions.length && showCameraFilter}
-		<details class="timeline-camera-filter">
-			<summary aria-label="Filter timeline markers by camera">
-				<span class="timeline-camera-filter-title">Camera</span>
+		<details class="timeline-camera-filter timeline-record-filters">
+			<summary aria-label="Filter timeline markers by camera and record type">
+				<span class="timeline-camera-filter-title">Filter</span>
 				<strong>
-					{selectedCameraKeys.length === cameraOptions.length
+					{selectedCameraKeys.length === cameraOptions.length &&
+					selectedRecordTypes.length === recordTypeOptions.length
 						? 'All'
-						: `${selectedCameraKeys.length} camera${selectedCameraKeys.length === 1 ? '' : 's'}`}
+						: 'Filtered'}
 				</strong>
 				<span class="timeline-camera-filter-chevron" aria-hidden="true">⌄</span>
 			</summary>
 			<div class="timeline-camera-filter-options">
-				<label class="timeline-camera-option all-cameras">
-					<input
-						type="checkbox"
-						checked={selectedCameraKeys.length === cameraOptions.length}
-						onchange={(event) => onToggleAllCameras?.(event.currentTarget.checked)}
-					/>
-					<span class="timeline-camera-checkbox" aria-hidden="true"></span>
-					<span class="timeline-camera-name">All</span>
-				</label>
-
-				{#each cameraOptions as camera (camera.key)}
-					<label class="timeline-camera-option" style={camera.optionStyle} title={camera.name}>
+				<fieldset class="timeline-filter-section" aria-label="Cameras">
+					<legend>
+						<span>Camera</span>
+						<small>{selectedCameraKeys.length}/{cameraOptions.length}</small>
+					</legend>
+					<label class="timeline-camera-option all-cameras">
 						<input
 							type="checkbox"
-							checked={selectedCameraKeys.includes(camera.key)}
-							onchange={(event) => onToggleCamera?.(camera.key, event.currentTarget.checked)}
+							checked={selectedCameraKeys.length === cameraOptions.length}
+							onchange={(event) => onToggleAllCameras?.(event.currentTarget.checked)}
 						/>
 						<span class="timeline-camera-checkbox" aria-hidden="true"></span>
-						<span class="timeline-camera-name">{camera.name}</span>
+						<span class="timeline-camera-name">All cameras</span>
 					</label>
-				{/each}
+
+					{#each cameraOptions as camera (camera.key)}
+						<label class="timeline-camera-option" style={camera.optionStyle} title={camera.name}>
+							<input
+								type="checkbox"
+								checked={selectedCameraKeys.includes(camera.key)}
+								onchange={(event) => onToggleCamera?.(camera.key, event.currentTarget.checked)}
+							/>
+							<span class="timeline-camera-checkbox" aria-hidden="true"></span>
+							<span class="timeline-camera-name">{camera.name}</span>
+						</label>
+					{/each}
+				</fieldset>
+				{#if recordTypeOptions.length}
+					<fieldset class="timeline-filter-section" aria-label="Record types">
+						<legend>
+							<span>Record Type</span>
+							<small>{selectedRecordTypes.length}/{recordTypeOptions.length}</small>
+						</legend>
+						<label class="timeline-camera-option all-cameras">
+							<input
+								type="checkbox"
+								checked={selectedRecordTypes.length === recordTypeOptions.length}
+								onchange={(event) => onToggleAllRecordTypes?.(event.currentTarget.checked)}
+							/>
+							<span class="timeline-camera-checkbox" aria-hidden="true"></span>
+							<span class="timeline-camera-name">All record types</span>
+						</label>
+						{#each recordTypeOptions as recordType (recordType.key)}
+							<label class="timeline-camera-option" title={recordType.name}>
+								<input
+									type="checkbox"
+									checked={selectedRecordTypes.includes(recordType.key)}
+									onchange={(event) =>
+										onToggleRecordType?.(recordType.key, event.currentTarget.checked)}
+								/>
+								<span class="timeline-camera-checkbox" aria-hidden="true"></span>
+								<span class="timeline-camera-name">{recordType.name}</span>
+							</label>
+						{/each}
+					</fieldset>
+				{/if}
 			</div>
 		</details>
 	{/if}

@@ -95,7 +95,7 @@
 	let defaultEndDate = $state(getTodayDateTime(getCurrentTime()));
 	let vesselRanges = $state({});
 	let defaultTimezoneOffset = $state('+07:00');
-	let defaultTimezoneMode = $state('manual');
+	let defaultTimezoneMode = $state('auto');
 	let vesselTimezones = $state({});
 
 	let activeDefaultPresetId = $state('custom');

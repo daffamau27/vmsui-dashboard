@@ -133,11 +133,13 @@ function normalizeLiveVessel(item) {
   };
 }
 
-export async function getFleetVesselLiveDetail(id) {
+export async function getFleetVesselLiveDetail(id, { signal, polling = false } = {}) {
 	if (!id) throw new Error('Vessel ID is required');
 
 	const response = await apiRequest(`/fleet/vessels/${id}`, {
 		method: 'GET',
+		signal,
+		polling,
 		headers: {
 			accept: 'application/json'
 		}

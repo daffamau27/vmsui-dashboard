@@ -53,16 +53,26 @@
 					<div class="column-group">
 						<h3>{group.label} <span>{getGroupVisibleCount?.(group.columns)}</span></h3>
 
-						{#each group.columns as col (col.id)}
-							<label class="check-row">
-								<input
-									type="checkbox"
-									checked={visibleColumnIds.includes(col.id)}
-									onchange={(event) => onToggleColumn?.(col.id, event.currentTarget.checked)}
-								/>
-								<span>{col.label}</span>
-							</label>
-						{/each}
+						<div class="column-check-list">
+							{#each group.columns as col (col.id)}
+								<label class="column-check-card">
+									<input
+										type="checkbox"
+										checked={visibleColumnIds.includes(col.id)}
+										onchange={(event) => onToggleColumn?.(col.id, event.currentTarget.checked)}
+									/>
+
+									<span class="column-check-tile">
+										<span class="column-check-name">{col.label}</span>
+										<span class="column-check-corner" aria-hidden="true">
+											<svg viewBox="0 0 16 16" fill="none">
+												<path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="2" />
+											</svg>
+										</span>
+									</span>
+								</label>
+							{/each}
+						</div>
 					</div>
 				{/each}
 			</div>

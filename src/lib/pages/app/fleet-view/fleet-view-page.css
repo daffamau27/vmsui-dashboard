@@ -763,6 +763,22 @@ body .app-content .fleet-page .map-legend .legend-item {
 	box-shadow: none !important;
 }
 
+.ais-legend-marker {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 26px;
+	height: 30px;
+}
+
+.ais-legend-marker svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+	filter: drop-shadow(0 4px 7px rgba(15, 23, 42, 0.3));
+}
+
 body .app-content .fleet-page .fleet-leaflet-popup .leaflet-popup-content-wrapper,
 body .app-content .fleet-page .vessel-detail-panel {
 	background: var(--fleet-map-glass-bg) !important;
@@ -914,6 +930,33 @@ body .app-content .fleet-page .vessel-detail-panel .simple-row {
 	opacity: 0.82;
 	filter: grayscale(1) brightness(0.88) drop-shadow(0 0 5px rgba(59, 130, 246, 0.72))
 		drop-shadow(0 0 12px rgba(37, 99, 235, 0.42)) drop-shadow(0 10px 18px rgba(15, 23, 42, 0.3));
+}
+
+.ais-leaflet-icon {
+	position: relative;
+	display: block;
+	background: transparent;
+	border: none;
+	overflow: visible !important;
+}
+
+.ais-leaflet-icon::before {
+	display: none;
+}
+
+.ais-leaflet-icon .ais-leaflet-icon-rotation {
+	display: block;
+	width: 32px;
+	height: 32px;
+	transform-origin: center center;
+	will-change: transform;
+}
+
+.ais-leaflet-icon svg {
+	display: block;
+	width: 32px;
+	height: 32px;
+	filter: drop-shadow(0 6px 11px rgba(15, 23, 42, 0.34));
 }
 
 .fleet-page .leaflet-tooltip.fleet-vessel-tooltip-wrapper {
@@ -1264,6 +1307,11 @@ body .app-content .fleet-page .vessel-detail-panel .simple-row {
 .fleet-popup-status.is-offline {
 	background: rgba(100, 116, 139, 0.16);
 	color: #94a3b8;
+}
+
+.fleet-popup-status.ais-popup-badge {
+	background: rgba(101, 195, 203, 0.18);
+	color: #398d98;
 }
 
 .fleet-popup-metrics {
@@ -1791,6 +1839,39 @@ body .app-content .fleet-page .vessel-detail-panel .ocean-current-card .simple-r
 	}
 	.current-toggle-btn:hover {
 		background: rgba(14, 165, 233, 0.22);
+	}
+	.ais-legend-line {
+		width: 15px;
+		height: 2px;
+		border-radius: 999px;
+		background: linear-gradient(90deg, rgba(101, 195, 203, 0.16), #65c3cb);
+		box-shadow: 0 0 0 3px rgba(101, 195, 203, 0.16);
+		flex-shrink: 0;
+	}
+	.ais-toggle-btn {
+		height: 25px;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 0 9px;
+		border: 1px solid rgba(101, 195, 203, 0.34);
+		border-radius: 999px;
+		background: rgba(8, 47, 73, 0.24);
+		color: #a2dfe3;
+		font-size: 9px;
+		line-height: 1;
+		font-weight: 800;
+		cursor: pointer;
+	}
+	.ais-toggle-btn.active-ais-toggle {
+		background: rgba(57, 141, 152, 0.18);
+		border-color: #65c3cb;
+	}
+	.ais-toggle-btn:hover {
+		background: rgba(57, 141, 152, 0.22);
+	}
+	.legend-item.ais-hidden {
+		opacity: 0.45;
 	}
 	.asset-api-status,
 	.asset-api-error {
@@ -4045,7 +4126,8 @@ body .app-content .fleet-page .vessel-detail-panel .ocean-current-card .simple-r
 			flex-wrap: wrap;
 		}
 		.legend-actions .wind-toggle-btn,
-		.legend-actions .current-toggle-btn {
+		.legend-actions .current-toggle-btn,
+		.legend-actions .ais-toggle-btn {
 			min-height: 26px;
 			padding: 0 8px;
 			font-size: 9px;

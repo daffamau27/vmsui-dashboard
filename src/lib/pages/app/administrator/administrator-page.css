@@ -1789,6 +1789,42 @@ body {
 	.permission-panel {
 		margin-top: 16px;
 	}
+	.ais-access-card {
+		margin-top: 16px;
+	}
+	.ais-nearest-row {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-bottom: 10px;
+	}
+	.ais-nearest-row .engine-curve-vessel-dropdown {
+		width: min(100%, 340px);
+	}
+	.ais-nearest-help {
+		color: var(--text-secondary);
+		font-size: 11px;
+		font-weight: 700;
+	}
+	.ais-access-list {
+		max-height: 320px;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	}
+	.ais-access-error {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.ais-access-error p {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.access-card .ais-access-pagination {
+		justify-content: space-between;
+	}
 	.permission-header {
 		align-items: center;
 		margin-bottom: 12px;

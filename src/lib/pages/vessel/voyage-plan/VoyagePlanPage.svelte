@@ -455,15 +455,22 @@
 		const originX = layout ? layout.anchor.x : 0.5;
 		const originY = layout ? layout.anchor.y : 0.5;
 
+		// Titik anchor (posisi GPS kapal) dibawa ke CSS agar glow & titik posisi
+		// menempel di kapal, bukan di tengah kotak ikon (ikon laden/ballast tinggi).
 		return L.divIcon({
 			className: 'voyage-current-vessel-leaflet-icon',
 			html: `
-				<img
-					class="voyage-current-vessel-marker-icon"
-					src="${getVesselTypeIconUrl(iconType)}"
-					alt="${escapeHtml(vessel?.name || 'Vessel')}"
-					style="transform: rotate(${Number(vessel?.heading || 0)}deg) scaleX(1.16); transform-origin: ${(originX * 100).toFixed(2)}% ${(originY * 100).toFixed(2)}%;"
-				/>
+				<span
+					class="voyage-current-vessel-anchor"
+					style="--anchor-x: ${(originX * 100).toFixed(2)}%; --anchor-y: ${(originY * 100).toFixed(2)}%;"
+				>
+					<img
+						class="voyage-current-vessel-marker-icon"
+						src="${getVesselTypeIconUrl(iconType)}"
+						alt="${escapeHtml(vessel?.name || 'Vessel')}"
+						style="transform: rotate(${Number(vessel?.heading || 0)}deg) scaleX(1.16); transform-origin: ${(originX * 100).toFixed(2)}% ${(originY * 100).toFixed(2)}%;"
+					/>
+				</span>
 			`,
 			iconSize: [width, height],
 			iconAnchor: [width * anchorX, anchorY],
