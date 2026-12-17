@@ -2055,7 +2055,7 @@
 		if (getGpsOnlineStatus(dashboardData || {}) === true) {
 			navigationAis = null;
 		}
-		if (!getAisApiBaseUrl()) return;
+		if (!(await getAisApiBaseUrl())) return;
 		const controller = new AbortController();
 		navigationController = controller;
 		const timeout = setTimeout(() => controller.abort(), 8000);

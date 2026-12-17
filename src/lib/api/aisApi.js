@@ -1,4 +1,5 @@
 import { getAccessToken } from '$lib/api/authApi.js';
+import { getAisApiBaseUrl as getRuntimeAisApiBaseUrl } from '$lib/utils/runtimeConfig.js';
 
 function normalizeBaseUrl(value = '') {
 	return String(value || '')
@@ -6,8 +7,13 @@ function normalizeBaseUrl(value = '') {
 		.replace(/\/+$/, '');
 }
 
-export function getAisApiBaseUrl() {
-	return normalizeBaseUrl(import.meta.env.VITE_AIS_API_BASE_URL || '');
+/**
+ * AIS API base URL, resolved from the runtime config (/runtime-config.json,
+ * env AIS_API_BASE_URL on the server) with a build-time fallback to
+ * VITE_AIS_API_BASE_URL.
+ */
+export async function getAisApiBaseUrl() {
+	return normalizeBaseUrl(await getRuntimeAisApiBaseUrl());
 }
 
 /**
@@ -36,11 +42,11 @@ function safeJsonParse(text) {
  * @param {{ method?: string, body?: any, headers?: Record<string, string>, signal?: AbortSignal }} [options]
  */
 async function aisApiRequest(path, options = {}) {
-	const apiBaseUrl = getAisApiBaseUrl();
+	const apiBaseUrl = await getAisApiBaseUrl();
 
 	if (!apiBaseUrl) {
 		throw createAisApiError(
-			'AIS API base URL is not configured. Set VITE_AIS_API_BASE_URL.',
+			'AIS API base URL is not configured. Set AIS_API_BASE_URL (runtime) or VITE_AIS_API_BASE_URL (build time).',
 			0,
 			null
 		);

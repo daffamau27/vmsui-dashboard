@@ -9,6 +9,7 @@ services:
       - HOST=0.0.0.0
       - PORT=8082
       - API_BASE_URL=${API_BASE_URL:-https://devvmsapi.semar.biz.id/api/v1}
+      - AIS_API_BASE_URL=${AIS_API_BASE_URL:-https://elpiaisapi.semar.biz.id/api/v1}
     restart: unless-stopped
     logging:
       driver: json-file

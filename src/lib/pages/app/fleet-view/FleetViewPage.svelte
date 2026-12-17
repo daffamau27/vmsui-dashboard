@@ -2327,7 +2327,8 @@
 	}
 
 	async function refreshVmsAisNavigation({ polling = false } = {}) {
-		if (!isFleetMounted || !isFleetPageActive || vmsAisController || !getAisApiBaseUrl()) return;
+		if (!isFleetMounted || !isFleetPageActive || vmsAisController || !(await getAisApiBaseUrl()))
+			return;
 		const ids = vesselData.filter(isGpsOffline).map((vessel) => vessel.id);
 		if (!ids.length) return;
 		const controller = new AbortController();

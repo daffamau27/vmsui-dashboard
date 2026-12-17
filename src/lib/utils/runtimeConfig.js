@@ -1,4 +1,6 @@
+/** @type {{ apiBaseUrl: string, aisApiBaseUrl: string } | null} */
 let cachedRuntimeConfig = null;
+/** @type {Promise<{ apiBaseUrl: string, aisApiBaseUrl: string }> | null} */
 let runtimeConfigRequest = null;
 
 function normalizeBaseUrl(value = '') {
@@ -14,16 +16,26 @@ function getBuildTimeApiBaseUrl() {
 	);
 }
 
+function getBuildTimeAisApiBaseUrl() {
+	const serverEnv =
+		typeof process !== 'undefined' && process.env
+			? process.env.AIS_API_BASE_URL || process.env.VITE_AIS_API_BASE_URL || ''
+			: '';
+	return normalizeBaseUrl(serverEnv || import.meta.env.VITE_AIS_API_BASE_URL || '');
+}
+
 async function fetchRuntimeConfig() {
 	if (typeof window === 'undefined') {
 		return {
-			apiBaseUrl: getBuildTimeApiBaseUrl()
+			apiBaseUrl: getBuildTimeApiBaseUrl(),
+			aisApiBaseUrl: getBuildTimeAisApiBaseUrl()
 		};
 	}
 
 	if (window.__VMS_RUNTIME_CONFIG__) {
 		return {
-			apiBaseUrl: normalizeBaseUrl(window.__VMS_RUNTIME_CONFIG__.apiBaseUrl)
+			apiBaseUrl: normalizeBaseUrl(window.__VMS_RUNTIME_CONFIG__.apiBaseUrl),
+			aisApiBaseUrl: normalizeBaseUrl(window.__VMS_RUNTIME_CONFIG__.aisApiBaseUrl)
 		};
 	}
 
@@ -42,7 +54,8 @@ async function fetchRuntimeConfig() {
 	const data = await response.json();
 
 	return {
-		apiBaseUrl: normalizeBaseUrl(data?.apiBaseUrl)
+		apiBaseUrl: normalizeBaseUrl(data?.apiBaseUrl),
+		aisApiBaseUrl: normalizeBaseUrl(data?.aisApiBaseUrl)
 	};
 }
 
@@ -54,7 +67,8 @@ export async function getRuntimeConfig() {
 			.catch((error) => {
 				console.warn('[RUNTIME_CONFIG_FALLBACK]', error);
 				return {
-					apiBaseUrl: getBuildTimeApiBaseUrl()
+					apiBaseUrl: getBuildTimeApiBaseUrl(),
+					aisApiBaseUrl: getBuildTimeAisApiBaseUrl()
 				};
 			})
 			.finally(() => {
@@ -69,6 +83,11 @@ export async function getRuntimeConfig() {
 export async function getApiBaseUrl() {
 	const runtimeConfig = await getRuntimeConfig();
 	return normalizeBaseUrl(runtimeConfig?.apiBaseUrl || getBuildTimeApiBaseUrl());
+}
+
+export async function getAisApiBaseUrl() {
+	const runtimeConfig = await getRuntimeConfig();
+	return normalizeBaseUrl(runtimeConfig?.aisApiBaseUrl || getBuildTimeAisApiBaseUrl());
 }
 
 export function resetRuntimeConfigCache() {

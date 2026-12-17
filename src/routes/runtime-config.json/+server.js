@@ -13,9 +13,14 @@ export function GET() {
 			''
 	);
 
+	const aisApiBaseUrl = normalizeBaseUrl(
+		process.env.AIS_API_BASE_URL || process.env.VITE_AIS_API_BASE_URL || ''
+	);
+
 	return json(
 		{
-			apiBaseUrl
+			apiBaseUrl,
+			aisApiBaseUrl
 		},
 		{
 			headers: {
