@@ -2548,12 +2548,36 @@ label {
 }
 
 .route-map-source-control > div {
+	position: relative;
 	display: inline-grid;
-	grid-template-columns: repeat(2, minmax(58px, 1fr));
+	grid-template-columns: repeat(var(--map-source-count, 2), minmax(58px, 1fr));
 	gap: 2px;
 	padding: 2px;
 	border-radius: 10px;
 	background: rgba(2, 6, 23, 0.28);
+}
+
+/* Seamap resolves asynchronously; keep the switcher busy until it is attached. */
+.route-map-source-control.is-loading > div {
+	opacity: 0.72;
+}
+
+.route-map-source-control.is-loading > div::after {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 10px;
+	pointer-events: none;
+	animation: vms-route-map-source-loading 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes vms-route-map-source-loading {
+	from {
+		box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.15);
+	}
+	to {
+		box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.65);
+	}
 }
 
 .route-map-source-control button {

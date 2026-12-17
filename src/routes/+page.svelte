@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { login, authLoading, authError } from '$lib/stores/authStore.js';
 
-	const LOGIN_IMAGE_ASSETS = ['/assets/login1.png', '/assets/SeMAR.webp'];
+	const LOGIN_IMAGE_ASSETS = ['/assets/login1.webp', '/assets/SeMAR.webp'];
 
 	let username = $state('');
 	let password = $state('');
@@ -221,7 +221,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: 0;
-		background: url('/assets/login1.png') right center / auto 100% no-repeat;
+		background: url('/assets/login1.webp') right center / auto 100% no-repeat;
 		pointer-events: none;
 	}
 

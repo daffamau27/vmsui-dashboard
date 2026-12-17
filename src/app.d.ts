@@ -1,5 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
+/// <reference types="vite/client" />
 declare global {
 	interface Window {
 		/** Optional config injected by the host page before the app boots.

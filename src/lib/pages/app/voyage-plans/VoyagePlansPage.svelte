@@ -153,6 +153,8 @@
 		nauticalLabelLeft: 49
 	};
 	let activeMapSourceId = getMapSourceId();
+	let mapSourceSwitching = false;
+	let mapSourceSwitchRequestId = 0;
 	let showPlanMapView = false;
 	let planViewMapContainer;
 	let planViewMap;
@@ -576,14 +578,32 @@
 		const nextSourceId = setStoredMapSourceId(sourceId);
 		activeMapSourceId = nextSourceId;
 
+		const pending = [];
+
 		if (L && routeMap) {
-			switchMapTileLayer(L, routeMap, nextSourceId);
+			pending.push(switchMapTileLayer(L, routeMap, nextSourceId));
 			updateRouteMapScale();
 		}
 
 		if (L && planViewMap) {
-			switchMapTileLayer(L, planViewMap, nextSourceId);
+			pending.push(switchMapTileLayer(L, planViewMap, nextSourceId));
 		}
+
+		// Seamap loads its MapLibre bundle on demand; keep the switcher busy
+		// until every map has the new base layer attached.
+		const requestId = ++mapSourceSwitchRequestId;
+		const promises = pending.filter((value) => value && typeof value.then === 'function');
+
+		if (!promises.length) {
+			mapSourceSwitching = false;
+			return;
+		}
+
+		mapSourceSwitching = true;
+		const done = () => {
+			if (mapSourceSwitchRequestId === requestId) mapSourceSwitching = false;
+		};
+		Promise.all(promises).then(done, done);
 	}
 
 	function updateRouteMapScale() {
@@ -3920,9 +3940,13 @@
 									</div>
 								</div>
 
-								<div class="route-map-source-control" aria-label="Map source">
+								<div
+									class="route-map-source-control"
+									class:is-loading={mapSourceSwitching}
+									aria-label="Map source"
+								>
 									<span>Map</span>
-									<div>
+									<div style={`--map-source-count: ${mapSourceOptions.length};`}>
 										{#each mapSourceOptions as source}
 											<button
 												type="button"

@@ -11,6 +11,15 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
   plugins: [tailwindcss(), sveltekit()],
+  optimizeDeps: {
+    // The MapLibre v6 module worker can fail to bundle during dependency
+    // pre-bundling, so it is served as-is (see mapStyle.js / seamapGL.js).
+    // The Leaflet bridge is excluded too: pre-bundling it makes it import a
+    // generated `leaflet` chunk, and two Vite servers sharing node_modules/.vite
+    // can pair that chunk with a leaflet build missing the export it asks for.
+    // Served as source, it resolves `leaflet` exactly like the rest of the app.
+    exclude: ['maplibre-gl', '@maplibre/maplibre-gl-leaflet']
+  },
   ssr: {
     noExternal: ['@xyflow/svelte']
   },

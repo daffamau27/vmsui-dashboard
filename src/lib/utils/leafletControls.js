@@ -28,8 +28,9 @@ export function addLeafletZoomAndScale(leaflet, map, options = {}) {
 			: createMapSourceControl(leaflet, {
 					position,
 					onChange: (sourceId) => {
-						switchMapTileLayer(leaflet, map, sourceId);
+						const pending = switchMapTileLayer(leaflet, map, sourceId);
 						setStoredMapSourceId(sourceId);
+						return pending;
 					}
 				});
 
@@ -46,61 +47,146 @@ function createMapSourceControl(leaflet, options = {}) {
 			position: options.position || 'topleft'
 		},
 
-		onAdd() {
+		onAdd(map) {
 			const container = leaflet.DomUtil.create('div', 'leaflet-control vms-map-source-control');
 			const label = leaflet.DomUtil.create('span', 'vms-map-source-control__label', container);
 			label.textContent = 'Map';
 
-			const group = leaflet.DomUtil.create('div', 'vms-map-source-control__options', container);
 			const sources = Object.values(MAP_SOURCES);
 			const currentSourceId = getMapSourceId();
-			const currentSourceIndex = Math.max(
-				0,
-				sources.findIndex((source) => source.id === currentSourceId)
-			);
-			group.style.setProperty('--map-source-count', String(sources.length));
-			group.style.setProperty('--map-source-gap-count', String(Math.max(0, sources.length - 1)));
-			group.style.setProperty('--map-source-index', String(currentSourceIndex));
-			leaflet.DomUtil.create('span', 'vms-map-source-control__thumb', group);
-
-			this._group = group;
+			this._changeSequence = 0;
 			this._buttons = {};
+			container.setAttribute('aria-busy', 'false');
+
+			const trigger = leaflet.DomUtil.create('button', 'vms-map-source-control__trigger', container);
+			trigger.type = 'button';
+			trigger.setAttribute('aria-label', 'Map source');
+			trigger.setAttribute('aria-haspopup', 'menu');
+			trigger.setAttribute('aria-expanded', 'false');
+			trigger.title = 'Choose map source';
+			this._trigger = trigger;
+			this._value = leaflet.DomUtil.create('span', 'vms-map-source-control__value', trigger);
+
+			const menu = leaflet.DomUtil.create('div', 'vms-map-source-control__menu', container);
+			menu.id = `vms-map-source-menu-${leaflet.Util.stamp(container)}`;
+			menu.setAttribute('role', 'menu');
+			menu.setAttribute('aria-label', 'Map style');
+			menu.hidden = true;
+			trigger.setAttribute('aria-controls', menu.id);
+			const heading = leaflet.DomUtil.create('div', 'vms-map-source-control__heading', menu);
+			heading.textContent = 'Map style';
+			heading.setAttribute('aria-hidden', 'true');
+
+			const setOpen = (open, restoreFocus = false) => {
+				menu.hidden = !open;
+				container.classList.toggle('is-open', open);
+				trigger.setAttribute('aria-expanded', String(open));
+				if (open) {
+					const bounds = container.getBoundingClientRect();
+					const mapBounds = map.getContainer().getBoundingClientRect();
+					const leftLimit = Math.max(8, mapBounds.left + 8);
+					const rightLimit = Math.min(window.innerWidth - 8, mapBounds.right - 8);
+					menu.style.width = `${Math.min(196, Math.max(0, rightLimit - leftLimit))}px`;
+					const menuBounds = menu.getBoundingClientRect();
+					const left = Math.max(leftLimit, Math.min(bounds.left, rightLimit - menuBounds.width));
+					menu.style.left = `${left - bounds.left}px`;
+					menu.classList.toggle(
+						'opens-up',
+						bounds.bottom + menuBounds.height + 8 > Math.min(window.innerHeight, mapBounds.bottom) &&
+							bounds.top - menuBounds.height - 8 >= Math.max(0, mapBounds.top)
+					);
+				}
+				if (restoreFocus) trigger.focus({ preventScroll: true });
+			};
+			const focusOption = (index) => {
+				const source = sources[(index + sources.length) % sources.length];
+				this._buttons[source?.id]?.focus({ preventScroll: true });
+			};
+
+			// Vector sources (Seamap) resolve asynchronously: keep the control
+			// visibly busy until the new base layer is actually on the map.
+			const applySource = (sourceId) => {
+				const sequence = ++this._changeSequence;
+				this._setActive(sourceId);
+				container.classList.remove('is-loading');
+				container.setAttribute('aria-busy', 'false');
+
+				const result = options.onChange?.(sourceId);
+				if (!result || typeof result.then !== 'function') return;
+
+				const done = () => {
+					if (sequence !== this._changeSequence || this._trigger !== trigger) return;
+					container.classList.remove('is-loading');
+					container.setAttribute('aria-busy', 'false');
+				};
+				container.classList.add('is-loading');
+				container.setAttribute('aria-busy', 'true');
+				result.then(done, done);
+			};
 
 			sources.forEach((source, index) => {
-				const button = leaflet.DomUtil.create(
-					'button',
-					`vms-map-source-control__button${source.id === currentSourceId ? ' active' : ''}`,
-					group
-				);
+				const button = leaflet.DomUtil.create('button', 'vms-map-source-control__option', menu);
 				button.type = 'button';
-				button.textContent = source.label;
-				button.setAttribute('aria-pressed', source.id === currentSourceId ? 'true' : 'false');
-				button.title = `Use ${source.label} map`;
-
-				leaflet.DomEvent.on(button, 'click', (event) => {
-					leaflet.DomEvent.stop(event);
-					this._setActive(source.id);
-					options.onChange?.(source.id);
-				});
-
+				button.tabIndex = -1;
+				button.setAttribute('role', 'menuitemradio');
+				const dot = leaflet.DomUtil.create('span', 'vms-map-source-control__dot', button);
+				dot.dataset.source = source.id;
+				dot.setAttribute('aria-hidden', 'true');
+				const name = leaflet.DomUtil.create('span', 'vms-map-source-control__name', button);
+				name.textContent = source.label;
+				const check = leaflet.DomUtil.create('span', 'vms-map-source-control__check', button);
+				check.setAttribute('aria-hidden', 'true');
 				this._buttons[source.id] = button;
-				button.dataset.sourceIndex = String(index);
+				leaflet.DomEvent.on(button, 'click', () => {
+					setOpen(false, true);
+					if (this._sourceId !== source.id) applySource(source.id);
+				});
+				leaflet.DomEvent.on(button, 'keydown', (event) => {
+					leaflet.DomEvent.stopPropagation(event);
+					if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+						event.preventDefault();
+						focusOption(index + (event.key === 'ArrowDown' ? 1 : -1));
+					} else if (event.key === 'Home' || event.key === 'End') {
+						event.preventDefault();
+						focusOption(event.key === 'Home' ? 0 : sources.length - 1);
+					} else if (event.key === 'Escape' || event.key === 'Tab') {
+						if (event.key === 'Escape') event.preventDefault();
+						setOpen(false, true);
+					}
+				});
 			});
+			this._setActive(currentSourceId);
 
-			const select = leaflet.DomUtil.create('select', 'vms-map-source-control__select', container);
-			select.setAttribute('aria-label', 'Map source');
-			sources.forEach((source) => {
-				const option = leaflet.DomUtil.create('option', '', select);
-				option.value = source.id;
-				option.textContent = source.label;
+			leaflet.DomEvent.on(trigger, 'click', () => {
+				const open = menu.hidden;
+				setOpen(open);
+				if (open) focusOption(sources.findIndex((source) => source.id === this._sourceId));
 			});
-			select.value = currentSourceId;
-			this._select = select;
-
-			leaflet.DomEvent.on(select, 'change', () => {
-				this._setActive(select.value);
-				options.onChange?.(select.value);
+			leaflet.DomEvent.on(trigger, 'keydown', (event) => {
+				leaflet.DomEvent.stopPropagation(event);
+				if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+					event.preventDefault();
+					setOpen(true);
+					focusOption(event.key === 'ArrowUp' ? sources.length - 1 : 0);
+				} else if (event.key === 'Escape') {
+					setOpen(false);
+				}
 			});
+			const closeOutside = (event) => {
+				if (!container.contains(event.target)) setOpen(false);
+			};
+			const closeOnResize = () => setOpen(false);
+			document.addEventListener('pointerdown', closeOutside, true);
+			document.addEventListener('focusin', closeOutside);
+			window.addEventListener('resize', closeOnResize);
+			this._cleanup = () => {
+				document.removeEventListener('pointerdown', closeOutside, true);
+				document.removeEventListener('focusin', closeOutside);
+				window.removeEventListener('resize', closeOnResize);
+				[trigger, container, ...Object.values(this._buttons)].forEach((element) => {
+					leaflet.DomEvent.off(element);
+				});
+			};
 
 			leaflet.DomEvent.disableClickPropagation(container);
 			leaflet.DomEvent.disableScrollPropagation(container);
@@ -108,16 +194,20 @@ function createMapSourceControl(leaflet, options = {}) {
 			return container;
 		},
 
-		_setActive(sourceId) {
-			if (this._select) this._select.value = sourceId;
+		onRemove() {
+			this._changeSequence += 1;
+			this._cleanup?.();
+			this._cleanup = null;
+			this._trigger = null;
+			this._value = null;
+			this._buttons = {};
+		},
 
+		_setActive(sourceId) {
+			this._sourceId = sourceId;
+			if (this._value) this._value.textContent = MAP_SOURCES[sourceId]?.label || sourceId;
 			Object.entries(this._buttons || {}).forEach(([id, button]) => {
-				const active = id === sourceId;
-				button.classList.toggle('active', active);
-				button.setAttribute('aria-pressed', active ? 'true' : 'false');
-				if (active) {
-					this._group?.style.setProperty('--map-source-index', button.dataset.sourceIndex || '0');
-				}
+				button.setAttribute('aria-checked', String(id === sourceId));
 			});
 		}
 	}))(options);
