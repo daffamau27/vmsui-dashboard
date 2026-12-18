@@ -98,10 +98,18 @@
 	};
 	let activeAssignmentFilters = {
 		voyagePlanId: '',
-		vesselId: ''
+		vesselId: '',
+		search: ''
 	};
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let activeAssignmentSearchTimer = undefined;
+	let activeAssignmentsRequestToken = 0;
 
 	let search = '';
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let planSearchTimer = undefined;
+	let plansRequestToken = 0;
+	let plansLoading = false;
 	let showForm = false;
 	let editMode = false;
 	let editAllowedOnly = false;
@@ -182,6 +190,7 @@
 
 	const SAVED_ROUTE_POINT_PAGE_SIZE = 100;
 	const SAVED_ROUTE_POINT_SEARCH_DELAY_MS = 1000;
+	const SEARCH_DEBOUNCE_MS = 400;
 
 	let pointContextMenu = {
 		visible: false,
@@ -1247,11 +1256,6 @@
 		permissions.has('assign_voyage_plan_fleet');
 	$: canManage = permissions.has('manage_voyage_plan_fleet');
 	$: canAssign = permissions.has('assign_voyage_plan_fleet');
-	$: filteredPlans = plans.filter((plan) => {
-		const q = search.trim().toLowerCase();
-		if (!q) return true;
-		return matchesSearch(q, [plan.voyageName]);
-	});
 	$: allowedVesselIdSet = new Set(form.allowedVesselIds.map(Number));
 	$: selectedAllowedVessels = sortByAlpha(
 		vessels.filter((v) => allowedVesselIdSet.has(Number(v.id))),
@@ -1926,6 +1930,8 @@
 			destroyRouteMap();
 			destroyPlanViewMap();
 			clearTimeout(savedRoutePointSearchTimer);
+			clearTimeout(planSearchTimer);
+			clearTimeout(activeAssignmentSearchTimer);
 			clearTimeout(routePointNameDropdownCloseTimer);
 			cleanupVesselTransferMode();
 		};
@@ -2118,6 +2124,8 @@
 	}
 
 	async function loadActiveAssignments(targetPage = activeAssignmentPage) {
+		const requestToken = activeAssignmentsRequestToken + 1;
+		activeAssignmentsRequestToken = requestToken;
 		activeAssignmentsLoading = true;
 		activeAssignmentsError = '';
 
@@ -2135,15 +2143,23 @@
 				params.set('vesselId', String(activeAssignmentFilters.vesselId));
 			}
 
+			const searchText = (activeAssignmentFilters.search || '').trim();
+			if (searchText) {
+				params.set('search', searchText);
+			}
+
 			const result = await apiFetch(`/voyage-plans/assignments/active?${params.toString()}`);
+			if (requestToken !== activeAssignmentsRequestToken) return;
+
 			activeAssignments = (result?.data?.items || []).map(normalizeActiveAssignment);
 			activeAssignmentPagination = result?.data?.pagination || activeAssignmentPagination;
 			activeAssignmentPage = activeAssignmentPagination.page || targetPage;
 		} catch (error) {
+			if (requestToken !== activeAssignmentsRequestToken) return;
 			activeAssignmentsError = error.message;
 			activeAssignments = [];
 		} finally {
-			activeAssignmentsLoading = false;
+			if (requestToken === activeAssignmentsRequestToken) activeAssignmentsLoading = false;
 		}
 	}
 
@@ -2213,10 +2229,31 @@
 	}
 
 	function clearActiveAssignmentFilters() {
+		clearTimeout(activeAssignmentSearchTimer);
 		activeAssignmentFilters = {
 			voyagePlanId: '',
-			vesselId: ''
+			vesselId: '',
+			search: ''
 		};
+		loadActiveAssignments(1);
+	}
+
+	/**
+	 * @param {Event} event
+	 */
+	function handleActiveAssignmentSearchInput(event) {
+		activeAssignmentFilters = {
+			...activeAssignmentFilters,
+			search: /** @type {HTMLInputElement} */ (event.currentTarget).value
+		};
+		clearTimeout(activeAssignmentSearchTimer);
+		activeAssignmentSearchTimer = setTimeout(() => loadActiveAssignments(1), SEARCH_DEBOUNCE_MS);
+	}
+
+	function clearActiveAssignmentSearch() {
+		if (!activeAssignmentFilters.search) return;
+		clearTimeout(activeAssignmentSearchTimer);
+		activeAssignmentFilters = { ...activeAssignmentFilters, search: '' };
 		loadActiveAssignments(1);
 	}
 
@@ -2261,9 +2298,19 @@
 
 	async function loadPlans(targetPage = page) {
 		clearMessages();
+		const requestToken = plansRequestToken + 1;
+		plansRequestToken = requestToken;
 		loading = true;
+		plansLoading = true;
 		try {
-			const result = await apiFetch(`/voyage-plans?page=${targetPage}&pageSize=${pageSize}`);
+			const searchText = search.trim();
+			const searchParam = searchText ? `&search=${encodeURIComponent(searchText)}` : '';
+
+			const result = await apiFetch(
+				`/voyage-plans?page=${targetPage}&pageSize=${pageSize}${searchParam}`
+			);
+			if (requestToken !== plansRequestToken) return;
+
 			const data = result?.data || {};
 			const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
 			plans = items.map(normalizeVoyagePlan);
@@ -2277,10 +2324,30 @@
 				if (!stillExists && plans[0]?.id) await openPlan(plans[0].id, false);
 			}
 		} catch (error) {
+			if (requestToken !== plansRequestToken) return;
 			errorMessage = error.message;
 		} finally {
-			loading = false;
+			if (requestToken === plansRequestToken) {
+				loading = false;
+				plansLoading = false;
+			}
 		}
+	}
+
+	/**
+	 * @param {Event} event
+	 */
+	function handlePlanSearchInput(event) {
+		search = /** @type {HTMLInputElement} */ (event.currentTarget).value;
+		clearTimeout(planSearchTimer);
+		planSearchTimer = setTimeout(() => loadPlans(1), SEARCH_DEBOUNCE_MS);
+	}
+
+	function clearPlanSearch() {
+		if (!search) return;
+		search = '';
+		clearTimeout(planSearchTimer);
+		loadPlans(1);
 	}
 
 	async function refreshVoyagePlans() {
@@ -3012,10 +3079,28 @@
 							<span>{pagination.totalItems || 0} total plans</span>
 						</div>
 					</div>
-					<input class="search-input" bind:value={search} placeholder="Search plan..." />
+					<div class="plan-search-box">
+						<input
+							class="search-input"
+							type="text"
+							autocomplete="off"
+							value={search}
+							placeholder="Search plan..."
+							aria-label="Search voyage plan"
+							on:input={handlePlanSearchInput}
+						/>
+						{#if search}
+							<button
+								type="button"
+								class="plan-search-clear"
+								aria-label="Clear search"
+								on:click={clearPlanSearch}>×</button
+							>
+						{/if}
+					</div>
 				</div>
 
-				<div class="table-wrap">
+				<div class="table-wrap" class:is-loading={plansLoading}>
 					<table>
 						<thead>
 							<tr>
@@ -3027,7 +3112,7 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each filteredPlans as plan}
+							{#each plans as plan}
 								{@const planIsInUse = isPlanInUse(plan.id)}
 								{@const planUsageLabel = getPlanUsageLabel(plan.id)}
 								<tr
@@ -3153,7 +3238,11 @@
 								</tr>
 							{:else}
 								<tr>
-									<td colspan="5" class="empty-cell">No voyage plan data is available.</td>
+									<td colspan="5" class="empty-cell">
+										{search.trim()
+											? `No voyage plans match "${search.trim()}".`
+											: 'No voyage plan data is available.'}
+									</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -3430,6 +3519,29 @@
 			</div>
 
 			<div class="assignment-filter-grid">
+				<label class="assignment-search">
+					<span>Search</span>
+					<div class="plan-search-box">
+						<input
+							class="search-input"
+							type="text"
+							autocomplete="off"
+							value={activeAssignmentFilters.search}
+							placeholder="Search vessel or plan..."
+							aria-label="Search active assignments"
+							on:input={handleActiveAssignmentSearchInput}
+						/>
+						{#if activeAssignmentFilters.search}
+							<button
+								type="button"
+								class="plan-search-clear"
+								aria-label="Clear search"
+								on:click={clearActiveAssignmentSearch}>×</button
+							>
+						{/if}
+					</div>
+				</label>
+
 				<label>
 					<span>Voyage Plan</span>
 					<select
@@ -3469,7 +3581,9 @@
 					type="button"
 					class="ghost-button"
 					on:click={clearActiveAssignmentFilters}
-					disabled={!activeAssignmentFilters.voyagePlanId && !activeAssignmentFilters.vesselId}
+					disabled={!activeAssignmentFilters.voyagePlanId &&
+						!activeAssignmentFilters.vesselId &&
+						!activeAssignmentFilters.search}
 				>
 					Clear Filter
 				</button>
@@ -3479,7 +3593,10 @@
 				<div class="alert error compact-alert">{activeAssignmentsError}</div>
 			{/if}
 
-			<div class="table-wrap active-assignment-table-wrap">
+			<div
+				class="table-wrap active-assignment-table-wrap"
+				class:is-loading={activeAssignmentsLoading}
+			>
 				<table>
 					<thead>
 						<tr>
@@ -3532,7 +3649,11 @@
 								</tr>
 							{:else}
 								<tr>
-									<td colspan="7" class="empty-cell">No active assignment is available.</td>
+									<td colspan="7" class="empty-cell">
+										{activeAssignmentFilters.search.trim()
+											? `No active assignment matches "${activeAssignmentFilters.search.trim()}".`
+											: 'No active assignment is available.'}
+									</td>
 								</tr>
 							{/each}
 						{/if}

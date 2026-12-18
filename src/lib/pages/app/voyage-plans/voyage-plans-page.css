@@ -807,7 +807,9 @@
 
 	.assignment-filter-grid {
 		display: grid;
-		grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(120px, 150px) auto;
+		grid-template-columns:
+			minmax(200px, 1.2fr) minmax(180px, 1fr) minmax(180px, 1fr)
+			minmax(120px, 150px) auto;
 		gap: 10px;
 		align-items: end;
 		padding: 12px 14px;
@@ -1110,6 +1112,51 @@ label {
 	}
 }
 
+.plan-search-box {
+	position: relative;
+	display: flex;
+	align-items: center;
+	width: 100%;
+	max-width: 230px;
+}
+
+.plan-search-box .search-input {
+	width: 100%;
+	max-width: none;
+	padding-right: 30px;
+}
+
+.plan-search-clear {
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 24px;
+	height: 24px;
+	display: grid;
+	place-items: center;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-secondary);
+	font-size: 14px;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background 0.15s ease,
+		color 0.15s ease;
+}
+
+.plan-search-clear:hover {
+	background: var(--color-elevated);
+	color: var(--text-primary);
+}
+
+.assignment-search .plan-search-box {
+	width: 100%;
+	max-width: none;
+}
+
 .table-wrap,
 .route-table-wrap,
 .route-editor,
@@ -1119,6 +1166,12 @@ label {
 	scrollbar-width: thin;
 	scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
 	overscroll-behavior-x: contain;
+}
+
+.table-wrap.is-loading {
+	opacity: 0.6;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
 }
 
 .table-wrap::-webkit-scrollbar,
@@ -3361,7 +3414,8 @@ label {
 	.header-actions button,
 	.route-title-actions button,
 	.form-grid button,
-	.search-input {
+	.search-input,
+	.plan-search-box {
 		width: 100%;
 		max-width: none;
 	}
@@ -3477,7 +3531,7 @@ label {
 
 		.assignment-filter-grid {
 			grid-template-columns:
-				minmax(0, 1fr) minmax(0, 1fr)
+				minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)
 				minmax(96px, 130px) auto;
 		}
 	}
@@ -3518,6 +3572,10 @@ label {
 
 		.assignment-filter-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.assignment-search {
+			grid-column: 1 / -1;
 		}
 
 		.assignment-filter-grid > label:last-of-type {
@@ -3596,7 +3654,8 @@ label {
 			flex-wrap: wrap;
 		}
 
-		.panel-toolbar > .search-input {
+		.panel-toolbar > .search-input,
+		.panel-toolbar > .plan-search-box {
 			max-width: none;
 			width: 100%;
 		}

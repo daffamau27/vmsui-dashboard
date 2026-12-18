@@ -8,10 +8,20 @@
 		historyLoading = false,
 		detailLoading = false,
 		selectedHistoryId = null,
+		search = '',
 		onView,
+		onSearch,
+		onClearSearch,
 		onPrev,
 		onNext
 	} = $props();
+
+	/**
+	 * @param {Event} event
+	 */
+	function handleSearchInput(event) {
+		onSearch?.(/** @type {HTMLInputElement} */ (event.currentTarget).value);
+	}
 </script>
 
 <section class="table-section">
@@ -26,10 +36,34 @@
 			</div>
 		</div>
 
-		<strong>{pagination.totalItems || 0} rows</strong>
+		<div class="section-header-actions">
+			<div class="history-search-box">
+				<input
+					class="history-search-input"
+					type="text"
+					autocomplete="off"
+					value={search}
+					placeholder="Search plan name..."
+					aria-label="Search voyage plan history"
+					oninput={handleSearchInput}
+				/>
+				{#if search}
+					<button
+						type="button"
+						class="history-search-clear"
+						aria-label="Clear search"
+						onclick={() => onClearSearch?.()}>×</button
+					>
+				{/if}
+			</div>
+
+			<strong>{pagination.totalItems || 0} rows</strong>
+		</div>
 	</div>
 
-	{#if rows.length}
+	{#if historyLoading && !rows.length}
+		<LoadingSkeleton label="Loading voyage plan history" variant="voyage-history-table" />
+	{:else if rows.length}
 		{#if historyLoading}
 			<LoadingSkeleton label="Loading voyage plan history" variant="voyage-history-table" />
 		{/if}
@@ -91,6 +125,10 @@
 			</button>
 		</div>
 	{:else}
-		<div class="empty-box">Voyage plan history is not available yet.</div>
+		<div class="empty-box">
+			{search.trim()
+				? `No history matches "${search.trim()}".`
+				: 'Voyage plan history is not available yet.'}
+		</div>
 	{/if}
 </section>

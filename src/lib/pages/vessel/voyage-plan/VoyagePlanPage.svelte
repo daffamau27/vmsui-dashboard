@@ -47,6 +47,7 @@
 	import './voyage-plan-page.css';
 
 	const PAGE_SIZE_OPTIONS = [10, 20, 50];
+	const SEARCH_DEBOUNCE_MS = 400;
 
 	export let vesselId = null;
 	export let active = false;
@@ -83,6 +84,10 @@
 
 	let page = 1;
 	let pageSize = 20;
+	let historySearch = '';
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let historySearchTimer = undefined;
+	let historyRequestToken = 0;
 	let pagination = {
 		page: 1,
 		pageSize: 20,
@@ -172,6 +177,7 @@
 			disposed = true;
 			selectionRequestId += 1;
 			activePlanRequestId += 1;
+			clearTimeout(historySearchTimer);
 			actualTripController?.abort();
 			destroyRouteMap();
 		};
@@ -781,6 +787,8 @@
 		historyItems = [];
 		vesselMapInfo = null;
 		page = 1;
+		clearTimeout(historySearchTimer);
+		historySearch = '';
 	}
 
 	async function syncVesselFromNavbar(vesselIdFromStore) {
@@ -914,24 +922,48 @@
 	async function loadHistory(vesselId = selectedVesselId, targetPage = page) {
 		if (!vesselId) return;
 
+		const requestToken = historyRequestToken + 1;
+		historyRequestToken = requestToken;
 		historyLoading = true;
 		clearMessages();
 
 		try {
+			const searchText = historySearch.trim();
+			const searchParam = searchText ? `&search=${encodeURIComponent(searchText)}` : '';
+
 			const result = await apiFetch(
-				`/voyage-plans/vessels/${vesselId}/history?page=${targetPage}&pageSize=${pageSize}`,
+				`/voyage-plans/vessels/${vesselId}/history?page=${targetPage}&pageSize=${pageSize}${searchParam}`,
 				{ method: 'GET' }
 			);
+
+			if (requestToken !== historyRequestToken) return;
 
 			historyItems = result?.data?.items || [];
 			pagination = result?.data?.pagination || pagination;
 			page = pagination.page || targetPage;
 		} catch (error) {
+			if (requestToken !== historyRequestToken) return;
 			historyItems = [];
 			errorMessage = error.message;
 		} finally {
-			historyLoading = false;
+			if (requestToken === historyRequestToken) historyLoading = false;
 		}
+	}
+
+	/**
+	 * @param {string} value
+	 */
+	function handleHistorySearch(value) {
+		historySearch = value;
+		clearTimeout(historySearchTimer);
+		historySearchTimer = setTimeout(() => loadHistory(selectedVesselId, 1), SEARCH_DEBOUNCE_MS);
+	}
+
+	function clearHistorySearch() {
+		if (!historySearch) return;
+		clearTimeout(historySearchTimer);
+		historySearch = '';
+		loadHistory(selectedVesselId, 1);
 	}
 
 	async function openHistoryDetail(historyId) {
@@ -1639,6 +1671,9 @@
 			{historyLoading}
 			{detailLoading}
 			{selectedHistoryId}
+			search={historySearch}
+			onSearch={handleHistorySearch}
+			onClearSearch={clearHistorySearch}
 			onView={openHistoryDetail}
 			onPrev={() => loadHistory(selectedVesselId, page - 1)}
 			onNext={() => loadHistory(selectedVesselId, page + 1)}

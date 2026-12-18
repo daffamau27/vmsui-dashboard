@@ -295,6 +295,8 @@
 			pagination={historyPagination}
 			selectedHistoryId={284}
 			onView={() => {}}
+			onSearch={() => {}}
+			onClearSearch={() => {}}
 			onPrev={() => {}}
 			onNext={() => {}}
 		/>
